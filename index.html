@@ -1912,6 +1912,20 @@
       return { group, subRank, shadeVal, name, mat, matRank: getMaterialRank(mat) };
     }
 
+    function sortProducts(list) {
+      return [...(list || [])].sort((a, b) => {
+        const hasOrderA = typeof a.order === "number" && Number.isFinite(a.order);
+        const hasOrderB = typeof b.order === "number" && Number.isFinite(b.order);
+        if (hasOrderA && hasOrderB && a.order !== b.order) {
+          return a.order - b.order;
+        }
+        if (hasOrderA !== hasOrderB) {
+          return hasOrderA ? -1 : 1;
+        }
+        return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+      });
+    }
+
     function sortFilaments(list) {
       return [...(list || [])].sort((a, b) => {
         const ka = getFilamentColorKey(a);
@@ -2429,7 +2443,7 @@
       }, handleFirestoreError);
 
       onSnapshot(query(collection(db, "products"), orderBy("createdAt", "desc")), snap => {
-        products = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        products = sortProducts(snap.docs.map(d => ({ id: d.id, ...d.data() })));
         document.getElementById("catalogLoader").classList.add("hidden");
         renderAllViews();
       }, handleFirestoreError);
@@ -2462,7 +2476,7 @@
       priceCalculations = JSON.parse(localStorage.getItem("ld_demo_price_calculations") || "[]");
       categories = JSON.parse(localStorage.getItem("ld_demo_categories") || "null") ||
         DEFAULT_CATEGORIES.map((name, i) => ({ id: "cat-" + i, name, order: i }));
-      products = JSON.parse(localStorage.getItem("ld_demo_products") || "[]");
+      products = sortProducts(JSON.parse(localStorage.getItem("ld_demo_products") || "[]"));
       allOrders = JSON.parse(localStorage.getItem("ld_demo_orders") || "[]");
       renderAllViews();
       updateBadges();
@@ -2475,6 +2489,7 @@
       localStorage.setItem("ld_demo_filament_costs", JSON.stringify(filamentCosts));
       localStorage.setItem("ld_demo_price_calculations", JSON.stringify(priceCalculations));
       localStorage.setItem("ld_demo_categories", JSON.stringify(categories));
+      products = sortProducts(products);
       localStorage.setItem("ld_demo_products", JSON.stringify(products));
       localStorage.setItem("ld_demo_orders", JSON.stringify(allOrders));
       renderAllViews();
@@ -4203,6 +4218,13 @@
           ? [...uploadedImagesList]
           : (existing ? getProductImages(existing) : [createPlaceholderGraphic(title)]);
 
+        const orderedValues = products
+          .filter(p => typeof p.order === "number" && Number.isFinite(p.order))
+          .map(p => p.order);
+        const preservedOrNewOrder = (existing && typeof existing.order === "number" && Number.isFinite(existing.order))
+          ? existing.order
+          : (!existing && orderedValues.length > 0 ? Math.min(...orderedValues) - 1 : undefined);
+
         const payload = {
           title,
           category,
@@ -4212,6 +4234,7 @@
           defaultFilamentId,
           filamentSurcharges,
           images: finalImages,
+          ...(typeof preservedOrNewOrder === "number" ? { order: preservedOrNewOrder } : {}),
           createdAt: (existing && existing.createdAt) ? existing.createdAt : Date.now()
         };
 
@@ -4317,35 +4340,85 @@
       }
     };
 
+    let isReorderingProducts = false;
+
+    window.moveProductOrder = async function(prodId, direction) {
+      if (isReorderingProducts) return;
+      const ordered = sortProducts(products);
+      const idx = ordered.findIndex(p => p.id === prodId);
+      const targetIdx = idx + direction;
+      if (idx === -1 || targetIdx < 0 || targetIdx >= ordered.length) return;
+
+      const [moved] = ordered.splice(idx, 1);
+      ordered.splice(targetIdx, 0, moved);
+
+      const normalized = ordered.map((item, i) => ({ ...item, order: i }));
+      products = sortProducts(normalized);
+      renderAllViews();
+
+      if (!isCloudConfigured) {
+        syncDemoStorage();
+        showToast("Reihenfolge gespeichert.");
+        return;
+      }
+
+      isReorderingProducts = true;
+      try {
+        await Promise.all(
+          normalized.map((item, i) => updateDoc(doc(db, "products", item.id), { order: i }))
+        );
+        showToast("Reihenfolge gespeichert.");
+      } catch (err) {
+        console.error("Fehler beim Sortieren der Modelle:", err);
+        showToast("Sortierung konnte nicht gespeichert werden: " + (err?.message || "Bitte erneut versuchen"));
+      } finally {
+        isReorderingProducts = false;
+      }
+    };
+
     function renderAdminProductsList() {
-      document.getElementById("adminProdCount").textContent = products.length;
-      document.getElementById("seedBtn").classList.toggle("hidden", products.length > 0);
+      const sortedProducts = sortProducts(products);
+      document.getElementById("adminProdCount").textContent = sortedProducts.length;
+      document.getElementById("seedBtn").classList.toggle("hidden", sortedProducts.length > 0);
       const box = document.getElementById("adminProductsList");
 
-      if (products.length === 0) {
+      if (sortedProducts.length === 0) {
         box.innerHTML = `<p class="py-6 text-sm text-[#6E6A63]">Noch keine Modelle vorhanden. Lege links dein erstes Modell an oder lade zum Testen die Beispieldaten.</p>`;
         return;
       }
 
-      box.innerHTML = products.map(p => {
+      box.innerHTML = sortedProducts.map((p, idx) => {
         const orderedColors = getOrderedAvailableFilamentsForProduct(p);
         const availCount = orderedColors.length;
         const defaultColor = orderedColors[0];
         const defaultInfo = defaultColor ? ` • Standard: ${escapeHtml(defaultColor.name)}` : "";
         const imgs = getProductImages(p);
+        const isFirst = idx === 0;
+        const isLast = idx === sortedProducts.length - 1;
         return `
-          <div class="py-3.5 flex items-center justify-between gap-3">
+          <div class="py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
+              <div class="flex flex-col items-center gap-1 shrink-0">
+                <button type="button" onclick="moveProductOrder('${p.id}', -1)" ${isFirst ? "disabled" : ""}
+                  title="Nach oben verschieben" aria-label="Nach oben verschieben"
+                  class="w-7 h-6 rounded-lg border border-[#E2DFD7] bg-[#F7F6F2] hover:bg-[#EFECE6] text-[#22211F] text-xs font-semibold flex items-center justify-center transition ${isFirst ? "opacity-35 cursor-not-allowed pointer-events-none" : ""}">↑</button>
+                <button type="button" onclick="moveProductOrder('${p.id}', 1)" ${isLast ? "disabled" : ""}
+                  title="Nach unten verschieben" aria-label="Nach unten verschieben"
+                  class="w-7 h-6 rounded-lg border border-[#E2DFD7] bg-[#F7F6F2] hover:bg-[#EFECE6] text-[#22211F] text-xs font-semibold flex items-center justify-center transition ${isLast ? "opacity-35 cursor-not-allowed pointer-events-none" : ""}">↓</button>
+              </div>
               <div class="relative w-12 h-12 rounded-xl overflow-hidden bg-[#EFECE6] shrink-0">
                 <img src="${imgs[0]}" class="w-full h-full object-cover" />
                 ${imgs.length > 1 ? `<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/70 text-white text-[9px]">${imgs.length}</span>` : ""}
               </div>
               <div class="min-w-0">
-                <div class="text-sm font-semibold text-[#22211F] truncate">${escapeHtml(p.title)}</div>
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="px-1.5 py-0.5 rounded-md bg-[#EFECE6] text-[#6E6A63] text-[10px] font-semibold shrink-0">#${idx + 1}</span>
+                  <span class="text-sm font-semibold text-[#22211F] truncate">${escapeHtml(p.title)}</span>
+                </div>
                 <div class="text-xs text-[#6E6A63]">${escapeHtml(p.category)} • ${formatPrice(p.price)} • ${availCount} vorrätige Farben${defaultInfo}</div>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center gap-2 shrink-0 ml-auto sm:ml-0">
               <button onclick="editProduct('${p.id}')" class="px-3 py-1.5 rounded-full bg-[#F7F6F2] hover:bg-[#EFECE6] text-xs font-medium text-[#22211F]">Bearbeiten</button>
               <button onclick="deleteProduct('${p.id}')" class="px-2.5 py-1.5 rounded-full text-xs text-red-600 hover:bg-red-50">Löschen</button>
             </div>
