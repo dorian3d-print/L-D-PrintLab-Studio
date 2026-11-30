@@ -495,9 +495,19 @@
                   <label class="block text-xs font-semibold text-[#22211F] mb-1">Kategorie *</label>
                   <select id="prodCategory" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]"></select>
                 </div>
-                <div>
-                  <label class="block text-xs font-semibold text-[#22211F] mb-1">Basispreis (€) *</label>
-                  <input type="number" id="prodPrice" required min="0.5" step="0.5" placeholder="12.50" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+                <div class="sm:col-span-2 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <label class="block text-xs font-semibold text-[#22211F]">Größen &amp; jeweilige Preise (€) *</label>
+                    <button type="button" onclick="addProductSizeRow()" class="text-[11px] font-semibold text-[#57151E] underline">+ Größe hinzufügen</button>
+                  </div>
+                  <div id="productSizesContainer" class="space-y-2">
+                    <div data-product-size-row class="grid grid-cols-[minmax(0,1fr)_112px_32px] gap-2 items-center">
+                      <input type="text" data-size-name required maxlength="60" value="Standard" placeholder="z. B. Klein" aria-label="Größenbezeichnung" class="min-w-0 w-full px-3 py-2.5 rounded-xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+                      <input type="number" data-size-price required min="0.5" step="0.5" placeholder="7,00" aria-label="Preis in Euro" class="w-full px-3 py-2.5 rounded-xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm text-right focus:bg-white focus:outline-none focus:border-[#57151E]" />
+                      <button type="button" disabled aria-label="Mindestens eine Größe erforderlich" class="w-8 h-9 rounded-lg text-[#9A948C]">×</button>
+                    </div>
+                  </div>
+                  <p class="text-[11px] text-[#6E6A63]">Lege jede angebotene Größe mit eigenem Preis an. Kunden wählen später genau eine Größe aus; der Gesamtpreis wird automatisch berechnet.</p>
                 </div>
               </div>
 
@@ -1207,12 +1217,15 @@
 
       <p id="modalDesc" class="text-sm text-[#6E6A63] leading-relaxed"></p>
 
-      <div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7] text-xs sm:text-sm">
-        <span class="text-[#6E6A63]">Stückpreis (inkl. Wunschfilament):</span>
-        <strong id="modalPrice" class="text-[#22211F] font-display text-base">0,00 €</strong>
-      </div>
-
       <form onsubmit="submitCatalogOrder(event)" class="space-y-4">
+        <div id="modalSizeSection" class="hidden">
+          <label class="block text-xs font-semibold text-[#22211F] mb-2">Größe wählen *</label>
+          <div id="modalSizeOptions" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+        </div>
+        <div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7] text-xs sm:text-sm">
+          <span class="text-[#6E6A63]">Stückpreis (inkl. Wunschfilament):</span>
+          <strong id="modalPrice" class="text-[#22211F] font-display text-base">0,00 €</strong>
+        </div>
         <div>
           <div class="flex items-center justify-between gap-2 mb-2">
             <label class="block text-xs font-semibold text-[#22211F]">Verfügbare Filamentfarbe wählen *</label>
@@ -1496,6 +1509,7 @@
     let activeCategory = "ALL";
     let activeOrderProduct = null;
     let selectedModalFilamentId = "";
+    let selectedModalSizeIndex = 0;
     let uploadedImagesList = [];
     let lastSelectedPresetName = "";
     const expandedProductColors = new Set();
@@ -2589,10 +2603,35 @@
       return Number(filament.surcharge) || 0;
     }
 
-    function getProductUnitPriceWithFilament(product, filament) {
-      const base = Number(product?.price || 0);
+    function getProductSizes(product) {
+      if (Array.isArray(product?.sizes) && product.sizes.length > 0) {
+        const normalized = product.sizes
+          .map((size, index) => ({
+            name: String(size?.name || `Größe ${index + 1}`).trim(),
+            price: Number(size?.price)
+          }))
+          .filter(size => size.name && Number.isFinite(size.price) && size.price >= 0);
+        if (normalized.length > 0) return normalized;
+      }
+      // Rückwärtskompatibilität: bisherige Modelle besitzen nur einen Basispreis.
+      return [{ name: "Standard", price: Math.max(0, Number(product?.price || 0)) }];
+    }
+
+    function getProductUnitPriceWithFilament(product, filament, size) {
+      const selectedSize = size || getProductSizes(product)[0];
+      const base = Number(selectedSize?.price ?? product?.price ?? 0);
       const extra = getFilamentSurchargeForProduct(product, filament);
       return Math.max(0, base + extra);
+    }
+
+    function getProductStartingPrice(product) {
+      const sizes = getProductSizes(product);
+      const base = Math.min(...sizes.map(size => size.price));
+      const colors = getOrderedAvailableFilamentsForProduct(product);
+      const minSurcharge = colors.length
+        ? Math.min(...colors.map(color => getFilamentSurchargeForProduct(product, color)))
+        : 0;
+      return Math.max(0, base + minSurcharge);
     }
 
     function formatSurchargeTag(surcharge) {
@@ -2724,12 +2763,11 @@
         const hasColors = availableColors.length > 0;
         const imgs = getProductImages(p);
 
-        const surcharges = availableColors.map(f => getFilamentSurchargeForProduct(p, f));
-        const minSurcharge = surcharges.length > 0 ? Math.min(...surcharges) : 0;
-        const maxSurcharge = surcharges.length > 0 ? Math.max(...surcharges) : 0;
-        const displayPriceText = maxSurcharge > minSurcharge
-          ? `ab ${formatPrice(Math.max(0, Number(p.price || 0) + minSurcharge))}`
-          : formatPrice(Math.max(0, Number(p.price || 0) + minSurcharge));
+        const sizes = getProductSizes(p);
+        const hasPriceRange = sizes.length > 1 || (availableColors.length > 1 &&
+          Math.max(...availableColors.map(f => getFilamentSurchargeForProduct(p, f))) >
+          Math.min(...availableColors.map(f => getFilamentSurchargeForProduct(p, f))));
+        const displayPriceText = `${hasPriceRange ? "ab " : ""}${formatPrice(getProductStartingPrice(p))}`;
 
         return `
           <article class="bg-white rounded-3xl border border-[#E2DFD7] overflow-hidden flex flex-col shadow-sm hover:shadow-md transition duration-200">
@@ -2793,6 +2831,28 @@
       }).join("");
     }
 
+    function renderOrderModalSizeOptions() {
+      if (!activeOrderProduct) return;
+      const sizes = getProductSizes(activeOrderProduct);
+      const section = document.getElementById("modalSizeSection");
+      section.classList.toggle("hidden", sizes.length <= 1);
+      document.getElementById("modalSizeOptions").innerHTML = sizes.map((size, index) => {
+        const selected = index === selectedModalSizeIndex;
+        return `<button type="button" onclick="selectModalSize(${index})" class="px-3 py-3 rounded-2xl border text-left transition ${selected ? "border-[#22211F] bg-[#F7F6F2] text-[#22211F]" : "border-[#E2DFD7] bg-white text-[#6E6A63] hover:border-[#57151E]"}">
+          <span class="block text-sm font-semibold">${escapeHtml(size.name)}</span>
+          <span class="block text-xs mt-1">${formatPrice(size.price)}</span>
+        </button>`;
+      }).join("");
+    }
+
+    window.selectModalSize = function(index) {
+      const sizes = getProductSizes(activeOrderProduct);
+      if (!Number.isInteger(index) || index < 0 || index >= sizes.length) return;
+      selectedModalSizeIndex = index;
+      renderOrderModalSizeOptions();
+      updateOrderTotal();
+    };
+
     window.openOrderModal = function(productId) {
       activeOrderProduct = products.find(p => p.id === productId);
       if (!activeOrderProduct) return;
@@ -2801,6 +2861,7 @@
       if (availableColors.length === 0) return;
 
       selectedModalFilamentId = availableColors[0].id;
+      selectedModalSizeIndex = 0;
 
       document.getElementById("modalCategory").textContent = activeOrderProduct.category;
       document.getElementById("modalTitle").textContent = activeOrderProduct.title;
@@ -2811,6 +2872,7 @@
       document.getElementById("modalImageGalleryWrapper").innerHTML =
         buildImageCarouselHtml("modal-" + activeOrderProduct.id, imgs, activeOrderProduct.title, "", "rounded-2xl");
 
+      renderOrderModalSizeOptions();
       renderOrderModalColorOptions(availableColors);
       updateOrderTotal();
       document.getElementById("orderModal").classList.remove("hidden");
@@ -2828,7 +2890,8 @@
       if (!activeOrderProduct) return;
       const availableColors = getOrderedAvailableFilamentsForProduct(activeOrderProduct);
       const chosenFil = availableColors.find(f => f.id === selectedModalFilamentId) || availableColors[0];
-      const unitPrice = getProductUnitPriceWithFilament(activeOrderProduct, chosenFil);
+      const chosenSize = getProductSizes(activeOrderProduct)[selectedModalSizeIndex] || getProductSizes(activeOrderProduct)[0];
+      const unitPrice = getProductUnitPriceWithFilament(activeOrderProduct, chosenFil, chosenSize);
       const qty = Math.max(1, parseInt(document.getElementById("orderQty").value || "1", 10));
 
       document.getElementById("modalPrice").textContent = formatPrice(unitPrice);
@@ -2850,7 +2913,8 @@
 
       const chosenFil = filaments.find(f => f.id === selectedModalFilamentId);
       const surcharge = getFilamentSurchargeForProduct(activeOrderProduct, chosenFil);
-      const unitPrice = getProductUnitPriceWithFilament(activeOrderProduct, chosenFil);
+      const chosenSize = getProductSizes(activeOrderProduct)[selectedModalSizeIndex] || getProductSizes(activeOrderProduct)[0];
+      const unitPrice = getProductUnitPriceWithFilament(activeOrderProduct, chosenFil, chosenSize);
       const qty = Math.max(1, parseInt(document.getElementById("orderQty").value || "1", 10));
       const customerName = document.getElementById("orderCustomerName").value.trim();
       const customerContact = document.getElementById("orderCustomerContact").value.trim();
@@ -2865,10 +2929,12 @@
         productId: activeOrderProduct.id,
         productTitle: activeOrderProduct.title,
         filamentName: chosenFil ? `${chosenFil.name} (${chosenFil.material})` : "Standard",
+        sizeName: chosenSize?.name || "Standard",
+        sizePrice: Number(chosenSize?.price ?? activeOrderProduct.price ?? 0),
         filamentHex: chosenFil ? chosenFil.hex : "#1E1E1E",
         filamentHex2: chosenFil && isDualColorFilament(chosenFil) ? chosenFil.hex2 : null,
         qty,
-        basePrice: Number(activeOrderProduct.price || 0),
+        basePrice: Number(chosenSize?.price ?? activeOrderProduct.price ?? 0),
         surcharge,
         unitPrice,
         totalPrice: total,
@@ -2898,6 +2964,7 @@
         const summaryText = [
           `Hallo Dorian, neue Anfrage über ${STUDIO_CONFIG.shopName} (${refId}):`,
           `• Modell: ${orderPayload.productTitle}`,
+          `• Größe: ${orderPayload.sizeName} (${formatPrice(orderPayload.sizePrice)})`,
           `• Farbe & Material: ${orderPayload.filamentName}${surchargeNote}`,
           `• Menge: ${qty}x`,
           `• Gesamtpreis: ${formatPrice(total)}`,
@@ -3478,7 +3545,7 @@
           </div>
 
           <div class="text-xs text-[#6E6A63]">
-            Farbe: <strong class="text-[#22211F]">${escapeHtml(o.filamentName)}</strong>
+            ${o.sizeName ? `Größe: <strong class="text-[#22211F]">${escapeHtml(o.sizeName)}</strong> • ` : ""}Farbe: <strong class="text-[#22211F]">${escapeHtml(o.filamentName)}</strong>
             ${o.totalPrice ? ` • Gesamt: <strong class="text-[#22211F]">${formatPrice(o.totalPrice)}</strong>` : ""}
           </div>
 
@@ -3724,7 +3791,7 @@
                 ${isLink ? `<a href="${safeHttpUrl(o.modelUrl)}" target="_blank" rel="noopener noreferrer" class="underline break-all text-[#22211F]">${escapeHtml(o.modelUrl)} ↗</a>` : `${o.qty}x ${escapeHtml(o.productTitle)}`}
               </h4>
               <p class="text-xs text-[#6E6A63] mt-1">
-                Kunde: <strong class="text-[#22211F]">${escapeHtml(o.customerName)}</strong> (${escapeHtml(o.customerContact)}) • Farbe: <strong class="text-[#22211F]">${escapeHtml(o.filamentName)}</strong>
+                Kunde: <strong class="text-[#22211F]">${escapeHtml(o.customerName)}</strong> (${escapeHtml(o.customerContact)}) • ${o.sizeName ? `Größe: <strong class="text-[#22211F]">${escapeHtml(o.sizeName)}</strong> • ` : ""}Farbe: <strong class="text-[#22211F]">${escapeHtml(o.filamentName)}</strong>
                 ${!isQuoteRequest ? ` • Summe: <strong class="text-[#22211F]">${formatPrice(o.totalPrice)}</strong>` : ""}
               </p>
               ${o.comment ? `<p class="text-xs text-[#22211F] bg-[#F7F6F2] px-3 py-2 rounded-xl mt-2 border border-[#E2DFD7]">Kommentar: ${escapeHtml(o.comment)}</p>` : ""}
@@ -3961,6 +4028,34 @@
       syncProductDefaultFilBadges();
     };
 
+    function productSizeRowHtml(name = "", price = "", removable = true) {
+      return `<div data-product-size-row class="grid grid-cols-[minmax(0,1fr)_112px_32px] gap-2 items-center">
+        <input type="text" data-size-name required maxlength="60" value="${escapeHtml(name)}" placeholder="z. B. Klein" aria-label="Größenbezeichnung" class="min-w-0 w-full px-3 py-2.5 rounded-xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+        <input type="number" data-size-price required min="0.5" step="0.5" value="${escapeHtml(price)}" placeholder="7,00" aria-label="Preis in Euro" class="w-full px-3 py-2.5 rounded-xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm text-right focus:bg-white focus:outline-none focus:border-[#57151E]" />
+        <button type="button" ${removable ? `onclick="removeProductSizeRow(this)"` : "disabled"} aria-label="Größe entfernen" class="w-8 h-9 rounded-lg ${removable ? "text-[#8B343B] hover:bg-red-50" : "text-[#9A948C]"}">×</button>
+      </div>`;
+    }
+
+    window.addProductSizeRow = function(name = "", price = "") {
+      const box = document.getElementById("productSizesContainer");
+      box.insertAdjacentHTML("beforeend", productSizeRowHtml(name, price, true));
+    };
+
+    window.removeProductSizeRow = function(button) {
+      const box = document.getElementById("productSizesContainer");
+      if (box.querySelectorAll("[data-product-size-row]").length <= 1) {
+        showToast("Mindestens eine Größe muss vorhanden sein.");
+        return;
+      }
+      button.closest("[data-product-size-row]")?.remove();
+    };
+
+    function setProductSizeRows(sizes) {
+      const box = document.getElementById("productSizesContainer");
+      const normalized = Array.isArray(sizes) && sizes.length ? sizes : [{ name: "Standard", price: "" }];
+      box.innerHTML = normalized.map((size, index) => productSizeRowHtml(size.name || `Größe ${index + 1}`, size.price ?? "", index > 0)).join("");
+    }
+
     function renderAdminProductsFormHelpers() {
       const catSelect = document.getElementById("prodCategory");
       const currentCat = catSelect.value;
@@ -4185,10 +4280,24 @@
       const editId = document.getElementById("editProductId").value;
       const title = document.getElementById("prodTitle").value.trim();
       const category = document.getElementById("prodCategory").value;
-      const price = parseFloat(document.getElementById("prodPrice").value);
+      const sizeRows = [...document.querySelectorAll("#productSizesContainer [data-product-size-row]")];
+      const sizes = sizeRows.map(row => ({
+        name: row.querySelector("[data-size-name]").value.trim(),
+        price: Number(row.querySelector("[data-size-price]").value)
+      }));
+      const validSizes = sizes.length > 0 && sizes.every(size => size.name && Number.isFinite(size.price) && size.price >= 0.5);
+      const price = validSizes ? Math.min(...sizes.map(size => size.price)) : NaN;
       const description = document.getElementById("prodDescription").value.trim();
       const filamentIds = [...document.querySelectorAll("input[name='prodFilCheck']:checked")].map(cb => cb.value);
 
+      if (!validSizes) {
+        showToast("Bitte für jede Größe eine Bezeichnung und einen gültigen Preis ab 0,50 € eintragen.");
+        return;
+      }
+      if (new Set(sizes.map(size => size.name.toLocaleLowerCase("de"))).size !== sizes.length) {
+        showToast("Jede Größenbezeichnung darf nur einmal vorkommen.");
+        return;
+      }
       if (filamentIds.length === 0) {
         showToast("Bitte mindestens eine Filamentfarbe anhaken.");
         return;
@@ -4229,6 +4338,7 @@
           title,
           category,
           price,
+          sizes,
           description,
           filamentIds,
           defaultFilamentId,
@@ -4275,7 +4385,7 @@
 
       document.getElementById("prodTitle").value = p.title;
       document.getElementById("prodCategory").value = p.category;
-      document.getElementById("prodPrice").value = p.price;
+      setProductSizeRows(getProductSizes(p));
       document.getElementById("prodDescription").value = p.description || "";
 
       uploadedImagesList = Array.isArray(p.images) && p.images.length > 0
@@ -4313,6 +4423,7 @@
       document.getElementById("productFormTitle").textContent = "Neues 3D-Modell einstellen";
       document.getElementById("saveProductBtn").textContent = "Modell veröffentlichen";
       document.getElementById("cancelEditBtn").classList.add("hidden");
+      setProductSizeRows([{ name: "Standard", price: "" }]);
       document.querySelectorAll("input[name='prodDefaultFil']").forEach(radio => {
         radio.checked = false;
       });
@@ -4415,7 +4526,7 @@
                   <span class="px-1.5 py-0.5 rounded-md bg-[#EFECE6] text-[#6E6A63] text-[10px] font-semibold shrink-0">#${idx + 1}</span>
                   <span class="text-sm font-semibold text-[#22211F] truncate">${escapeHtml(p.title)}</span>
                 </div>
-                <div class="text-xs text-[#6E6A63]">${escapeHtml(p.category)} • ${formatPrice(p.price)} • ${availCount} vorrätige Farben${defaultInfo}</div>
+                <div class="text-xs text-[#6E6A63]">${escapeHtml(p.category)} • ${getProductSizes(p).length > 1 ? "ab " : ""}${formatPrice(getProductStartingPrice(p))} • ${availCount} vorrätige Farben${defaultInfo}</div>
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0 ml-auto sm:ml-0">
