@@ -27,12 +27,24 @@
       --accent-bronze: #8C7765;
       --brand-burgundy: #57151E;
     }
+    html { min-height: 100%; }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: var(--bg-canvas);
       color: var(--text-primary);
       -webkit-tap-highlight-color: transparent;
+      min-height: 100vh;
+      min-height: 100svh;
+      overflow-x: hidden;
     }
+    button, [role="button"] { -webkit-tap-highlight-color: transparent; }
+    button:disabled, input:disabled, select:disabled, textarea:disabled {
+      cursor: not-allowed;
+      opacity: .62;
+    }
+    :focus-visible { outline: 2px solid rgba(87, 21, 30, .7); outline-offset: 2px; }
+    img { max-width: 100%; }
+    .modal-scroll-area { max-height: 100vh; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; }
     h1, h2, h3, .font-display {
       font-family: 'Plus Jakarta Sans', sans-serif;
     }
@@ -53,6 +65,24 @@
         width: min(94vw, 560px);
         max-height: 114px;
       }
+    }
+    /* Einheitliche, gut bedienbare Formularfelder */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+    select,
+    textarea {
+      border-radius: 14px;
+      line-height: 1.4;
+    }
+    input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="hidden"]):focus,
+    select:focus,
+    textarea:focus {
+      outline: 2px solid rgba(87, 21, 30, 0.18);
+      outline-offset: 1px;
+    }
+    @media (max-width: 639px) {
+      input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+      select,
+      textarea { font-size: 16px; }
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -129,7 +159,7 @@
     <div class="max-w-6xl mx-auto px-3 sm:px-6 pt-1.5 pb-2.5">
       <div class="relative flex flex-col items-center justify-center min-h-[68px] sm:min-h-[84px] py-1">
         <!-- Zentriertes L&D PrintLab Studio Marken-Logo -->
-        <button onclick="switchTab('catalog')" class="flex flex-col items-center text-center group focus:outline-none">
+        <button type="button" onclick="switchTab('catalog')" class="flex flex-col items-center text-center group focus:outline-none">
           <img src="logo.png" alt="L&D PrintLab Studio Logo"
             onerror="this.style.display='none'; const fb=document.getElementById('logoTextFallback'); if(fb) fb.classList.remove('hidden');"
             class="site-logo transition-transform duration-200 group-hover:scale-[1.02]" />
@@ -139,13 +169,13 @@
 
       <!-- Navigations-Tabs (passen auf Mobilgeräten nebeneinander ohne Scrollen in voller Buttongröße) -->
       <nav class="flex items-center justify-center gap-1 sm:gap-2 mt-1.5 w-full">
-        <button onclick="switchTab('catalog')" id="nav-catalog" class="nav-btn px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-[#22211F] text-white transition whitespace-nowrap">
+        <button type="button" onclick="switchTab('catalog')" id="nav-catalog" class="nav-btn px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-[#22211F] text-white transition whitespace-nowrap">
           Katalog
         </button>
-        <button onclick="switchTab('custom-link')" id="nav-custom-link" class="nav-btn px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-[#6E6A63] hover:text-[#22211F] hover:bg-[#EFECE6] transition whitespace-nowrap">
+        <button type="button" onclick="switchTab('custom-link')" id="nav-custom-link" class="nav-btn px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-[#6E6A63] hover:text-[#22211F] hover:bg-[#EFECE6] transition whitespace-nowrap">
           Wunschmodell
         </button>
-        <button onclick="switchTab('my-orders')" id="nav-my-orders" class="nav-btn inline-flex items-center justify-center px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-[#6E6A63] hover:text-[#22211F] hover:bg-[#EFECE6] transition whitespace-nowrap">
+        <button type="button" onclick="switchTab('my-orders')" id="nav-my-orders" class="nav-btn inline-flex items-center justify-center px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-[#6E6A63] hover:text-[#22211F] hover:bg-[#EFECE6] transition whitespace-nowrap">
           <span>Anfragestatus</span><span id="myOrdersBadge" class="hidden inline-flex items-center justify-center ml-1 sm:ml-1.5 px-1.5 py-0.5 text-[10px] sm:text-[11px] leading-none rounded-full bg-[#57151E] text-white">0</span>
         </button>
       </nav>
@@ -158,7 +188,7 @@
   </div>
 
   <!-- Toast-Benachrichtigung -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-6 z-50 hidden bg-[#22211F] text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-lg border border-white/10"></div>
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true" class="fixed bottom-5 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-6 z-50 hidden bg-[#22211F] text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-lg border border-white/10"></div>
 
   <!-- =====================================================================
        3. HAUPTBEREICH
@@ -179,7 +209,7 @@
       </div>
 
       <!-- Ladezustand -->
-      <div id="catalogLoader" class="text-center py-16 text-sm text-[#6E6A63]">
+      <div id="catalogLoader" role="status" aria-live="polite" class="text-center py-16 text-sm text-[#6E6A63]">
         Katalog wird geladen …
       </div>
 
@@ -191,7 +221,7 @@
         <p class="font-display text-lg font-semibold text-[#22211F]">Aktuell sind noch keine Modelle eingestellt</p>
         <p class="text-sm text-[#6E6A63]">Schau bald wieder vorbei oder sende direkt einen Link von MakerWorld oder Thingiverse.</p>
         <div class="pt-2">
-          <button onclick="switchTab('custom-link')" class="px-5 py-2.5 rounded-full bg-[#22211F] text-white text-xs font-medium hover:bg-[#3A3835] transition">
+          <button type="button" onclick="switchTab('custom-link')" class="px-5 py-2.5 rounded-full bg-[#22211F] text-white text-xs font-medium hover:bg-[#3A3835] transition">
             Wunschmodell per Link anfragen
           </button>
         </div>
@@ -301,18 +331,18 @@
             </div>
             <div>
               <label for="customCustomerName" class="block text-xs font-semibold text-[#22211F] mb-1.5">Dein Name *</label>
-              <input type="text" id="customCustomerName" required oninput="updateCustomEmailTemplate()" placeholder="Vorname Nachname" class="w-full px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+              <input type="text" id="customCustomerName" required maxlength="100" oninput="updateCustomEmailTemplate()" placeholder="Vorname Nachname" class="w-full px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
             </div>
             <div>
               <label for="customCustomerContact" class="block text-xs font-semibold text-[#22211F] mb-1.5">WhatsApp oder E-Mail *</label>
-              <input type="text" id="customCustomerContact" required oninput="updateCustomEmailTemplate()" placeholder="Für Rückfragen &amp; dein Angebot" class="w-full px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+              <input type="text" id="customCustomerContact" required maxlength="160" oninput="updateCustomEmailTemplate()" placeholder="Für Rückfragen &amp; dein Angebot" class="w-full px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
             </div>
           </div>
 
           <!-- 4. Kommentar / Sonderwunsch -->
           <div>
             <label for="customNotes" class="block text-xs font-semibold text-[#22211F] mb-1.5">Kommentar / Sonderwunsch (optional)</label>
-            <textarea id="customNotes" rows="2" oninput="updateCustomEmailTemplate()" placeholder="z. B. Besondere Größe, Farbwünsche bei Mehrfarbdruck, Einsatzbereich oder Wunsch nach Versand" class="w-full px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]"></textarea>
+            <textarea id="customNotes" maxlength="1000" rows="2" oninput="updateCustomEmailTemplate()" placeholder="z. B. Besondere Größe, Farbwünsche bei Mehrfarbdruck, Einsatzbereich oder Wunsch nach Versand" class="w-full px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]"></textarea>
           </div>
 
           <!-- 5A. Absende-Button für Link-Anfrage (nur im Link-Modus sichtbar) -->
@@ -390,7 +420,7 @@
 
         <!-- Suche nach Bestellnummer -->
         <form onsubmit="lookupOrderByCode(event)" class="flex items-stretch gap-2 w-full min-w-0">
-          <input type="text" id="lookupRefInput" placeholder="Bestellnummer eingeben (z. B. #LP-4821)" class="flex-1 min-w-0 w-full px-3.5 sm:px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 text-xs sm:text-sm placeholder:normal-case uppercase focus:bg-white focus:outline-none focus:border-[#57151E]" />
+          <input type="text" id="lookupRefInput" placeholder="Bestellnummer eingeben (z. B. #LP-4821)" class="flex-1 min-w-0 w-full px-3.5 sm:px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 text-xs sm:text-sm placeholder:normal-case uppercase focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Bestell- oder Anfragenummer" />
           <button type="submit" class="shrink-0 whitespace-nowrap px-4 sm:px-5 py-2.5 rounded-2xl bg-[#22211F] text-white text-xs font-medium hover:bg-[#3A3835] transition">
             Abrufen
           </button>
@@ -413,11 +443,11 @@
         <form onsubmit="handleAdminLogin(event)" autocomplete="off" class="space-y-3.5">
           <div>
             <label class="block text-xs font-semibold text-[#22211F] mb-1">E-Mail-Adresse</label>
-            <input type="email" id="adminEmailInput" name="studio_user_field" required value="" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="E-Mail-Adresse eingeben" class="w-full px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+            <input type="email" id="adminEmailInput" name="studio_user_field" required value="" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="E-Mail-Adresse eingeben" class="w-full px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Admin E-Mail-Adresse" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-[#22211F] mb-1">Passwort</label>
-            <input type="password" id="adminPasswordInput" name="studio_pass_field" required value="" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+            <input type="password" id="adminPasswordInput" name="studio_pass_field" required value="" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="••••••••" class="w-full px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Admin Passwort" />
           </div>
           <button type="submit" id="adminLoginBtn" class="w-full py-3 rounded-full bg-[#22211F] hover:bg-[#3A3835] text-white font-medium text-sm transition">
             Anmelden
@@ -430,23 +460,23 @@
         <!-- Kopfleiste Admin -->
         <div class="bg-white rounded-3xl p-4 sm:p-5 border border-[#E2DFD7] flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
-            <button onclick="switchAdminSubTab('orders')" id="admin-tab-orders" class="admin-sub-btn px-4 py-2 rounded-full text-xs font-semibold bg-[#22211F] text-white transition whitespace-nowrap">
+            <button type="button" onclick="switchAdminSubTab('orders')" id="admin-tab-orders" class="admin-sub-btn px-4 py-2 rounded-full text-xs font-semibold bg-[#22211F] text-white transition whitespace-nowrap">
               Bestellungen &amp; Links <span id="openOrdersCounter" class="ml-1 px-1.5 py-0.5 rounded-full bg-[#57151E] text-white text-[10px]">0</span>
             </button>
-            <button onclick="switchAdminSubTab('calculator')" id="admin-tab-calculator" class="admin-sub-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[#6E6A63] hover:bg-[#EFECE6] transition whitespace-nowrap">
+            <button type="button" onclick="switchAdminSubTab('calculator')" id="admin-tab-calculator" class="admin-sub-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[#6E6A63] hover:bg-[#EFECE6] transition whitespace-nowrap">
               <span>Preisrechner</span>
             </button>
-            <button onclick="switchAdminSubTab('products')" id="admin-tab-products" class="admin-sub-btn px-4 py-2 rounded-full text-xs font-semibold text-[#6E6A63] hover:bg-[#EFECE6] transition whitespace-nowrap">
+            <button type="button" onclick="switchAdminSubTab('products')" id="admin-tab-products" class="admin-sub-btn px-4 py-2 rounded-full text-xs font-semibold text-[#6E6A63] hover:bg-[#EFECE6] transition whitespace-nowrap">
               3D-Modelle
             </button>
-            <button onclick="switchAdminSubTab('filaments')" id="admin-tab-filaments" class="admin-sub-btn px-4 py-2 rounded-full text-xs font-semibold text-[#6E6A63] hover:bg-[#EFECE6] transition whitespace-nowrap">
+            <button type="button" onclick="switchAdminSubTab('filaments')" id="admin-tab-filaments" class="admin-sub-btn px-4 py-2 rounded-full text-xs font-semibold text-[#6E6A63] hover:bg-[#EFECE6] transition whitespace-nowrap">
               Filament-Rollen
             </button>
-            <button onclick="switchAdminSubTab('categories')" id="admin-tab-categories" class="admin-sub-btn px-4 py-2 rounded-full text-xs font-semibold text-[#6E6A63] hover:bg-[#EFECE6] transition whitespace-nowrap">
+            <button type="button" onclick="switchAdminSubTab('categories')" id="admin-tab-categories" class="admin-sub-btn px-4 py-2 rounded-full text-xs font-semibold text-[#6E6A63] hover:bg-[#EFECE6] transition whitespace-nowrap">
               Kategorien
             </button>
           </div>
-          <button onclick="handleAdminLogout()" class="px-3.5 py-1.5 rounded-full border border-[#E2DFD7] text-xs font-medium text-[#6E6A63] hover:text-[#22211F] transition">
+          <button type="button" onclick="handleAdminLogout()" class="px-3.5 py-1.5 rounded-full border border-[#E2DFD7] text-xs font-medium text-[#6E6A63] hover:text-[#22211F] transition">
             Abmelden
           </button>
         </div>
@@ -481,19 +511,19 @@
                 <label class="flex flex-col items-center justify-center w-full py-4 px-3 rounded-2xl border-2 border-dashed border-[#D6D1C7] bg-[#F7F6F2]/60 hover:bg-[#EFECE6]/60 cursor-pointer text-center transition">
                   <span class="text-xs font-semibold text-[#22211F] block">+ Fotos auswählen oder aufnehmen</span>
                   <span class="text-[11px] text-[#6E6A63] mt-0.5 block">Du kannst mehrere Bilder gleichzeitig oder nacheinander hinzufügen</span>
-                  <input type="file" id="productImageInput" accept="image/*" multiple onchange="handleProductPhotoSelect(event)" class="hidden" />
+                  <input type="file" id="productImageInput" accept="image/*" multiple onchange="handleProductPhotoSelect(event)" class="hidden" aria-label="Produktbilder auswählen" />
                 </label>
               </div>
 
               <div>
                 <label class="block text-xs font-semibold text-[#22211F] mb-1">Modellname *</label>
-                <input type="text" id="prodTitle" required placeholder="z. B. Kabel-Organizer Untertisch" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+                <input type="text" id="prodTitle" required maxlength="100" placeholder="z. B. Kabel-Organizer Untertisch" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Modellname" />
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-[#22211F] mb-1">Kategorie *</label>
-                  <select id="prodCategory" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]"></select>
+                  <select id="prodCategory" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Produktkategorie"></select>
                 </div>
                 <div class="sm:col-span-2 space-y-2">
                   <div class="flex items-center justify-between gap-2">
@@ -513,7 +543,7 @@
 
               <div>
                 <label class="block text-xs font-semibold text-[#22211F] mb-1">Beschreibung</label>
-                <textarea id="prodDescription" rows="2" placeholder="Maße, Einsatzbereich, Lieferumfang …" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]"></textarea>
+                <textarea id="prodDescription" maxlength="2000" rows="2" placeholder="Maße, Einsatzbereich, Lieferumfang …" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Produktbeschreibung"></textarea>
               </div>
 
               <!-- Auswahl aus zentraler Filament-Liste inkl. optionalem Modell-Aufpreis -->
@@ -536,7 +566,7 @@
           <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-[#E2DFD7] space-y-4">
             <div class="flex items-center justify-between gap-2">
               <h3 class="font-display text-lg font-bold text-[#22211F]">Eingestellte Modelle (<span id="adminProdCount">0</span>)</h3>
-              <button onclick="seedStarterData()" id="seedBtn" class="px-3.5 py-1.5 rounded-full bg-[#EFECE6] hover:bg-[#E2DFD7] text-[#22211F] text-xs font-medium transition">
+              <button type="button" onclick="seedStarterData()" id="seedBtn" class="px-3.5 py-1.5 rounded-full bg-[#EFECE6] hover:bg-[#E2DFD7] text-[#22211F] text-xs font-medium transition">
                 Beispieldaten laden
               </button>
             </div>
@@ -565,17 +595,17 @@
               <div class="grid grid-cols-3 gap-3">
                 <div class="col-span-2">
                   <label class="block text-xs font-semibold text-[#22211F] mb-1">Farbbezeichnung *</label>
-                  <input type="text" id="filName" required placeholder="z. B. Schwarz oder Schwarz / Gold" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+                  <input type="text" id="filName" required maxlength="80" placeholder="z. B. Schwarz oder Schwarz / Gold" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Filamentname" />
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-[#22211F] mb-1">Bambu-Code</label>
-                  <input type="text" id="filBambuCode" placeholder="z. B. 10101" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#57151E]" />
+                  <input type="text" id="filBambuCode" placeholder="z. B. 10101" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm font-mono focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Filament-Farbcode" />
                 </div>
               </div>
 
               <div>
                 <label class="block text-xs font-semibold text-[#22211F] mb-1">Material *</label>
-                <select id="filMaterial" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]">
+                <select id="filMaterial" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Filamentmaterial">
                   <option value="PLA Basic">PLA Basic</option>
                   <option value="PLA Matte">PLA Matte</option>
                   <option value="PLA Silk+">PLA Silk+</option>
@@ -595,7 +625,7 @@
               <div class="p-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/40 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                   <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#22211F] cursor-pointer select-none">
-                    <input type="checkbox" id="filIsDualColor" onchange="toggleDualColorFilamentForm()" class="rounded accent-[#57151E]" />
+                    <input type="checkbox" id="filIsDualColor" onchange="toggleDualColorFilamentForm()" class="rounded accent-[#57151E]" aria-label="Dual-Color-Filament" />
                     <span>Zweifarbiges Filament</span>
                   </label>
                   <div class="flex items-center gap-1.5">
@@ -607,7 +637,7 @@
                   <div>
                     <label id="filHexLabel1" class="block text-xs font-semibold text-[#22211F] mb-1">Farbcode (Hex)</label>
                     <div class="flex items-center gap-2">
-                      <input type="color" id="filHex" value="#1E1E1E" class="w-11 h-10 rounded-xl border border-[#E2DFD7] cursor-pointer bg-white p-1 shrink-0" />
+                      <input type="color" id="filHex" value="#1E1E1E" class="w-11 h-10 rounded-xl border border-[#E2DFD7] cursor-pointer bg-white p-1 shrink-0" aria-label="Filamentfarbe" />
                       <input type="text" id="filHexInput" value="#1E1E1E" maxlength="7" placeholder="#1E1E1E" aria-label="Hexcode Farbe 1" class="w-full min-w-0 px-3 py-2 rounded-xl border border-[#E2DFD7] bg-white text-xs font-mono uppercase text-[#22211F] focus:outline-none focus:border-[#57151E]" />
                     </div>
                   </div>
@@ -615,7 +645,7 @@
                   <div id="filSecondColorCol" class="hidden">
                     <label class="block text-xs font-semibold text-[#22211F] mb-1">Farbe 2 – Rechts (Hex)</label>
                     <div class="flex items-center gap-2">
-                      <input type="color" id="filHex2" value="#D4AF37" class="w-11 h-10 rounded-xl border border-[#E2DFD7] cursor-pointer bg-white p-1 shrink-0" />
+                      <input type="color" id="filHex2" value="#D4AF37" class="w-11 h-10 rounded-xl border border-[#E2DFD7] cursor-pointer bg-white p-1 shrink-0" aria-label="Zweite Filamentfarbe" />
                       <input type="text" id="filHexInput2" value="#D4AF37" maxlength="7" placeholder="#D4AF37" aria-label="Hexcode Farbe 2" class="w-full min-w-0 px-3 py-2 rounded-xl border border-[#E2DFD7] bg-white text-xs font-mono uppercase text-[#22211F] focus:outline-none focus:border-[#57151E]" />
                     </div>
                   </div>
@@ -625,12 +655,12 @@
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-[#22211F] mb-1">Kunden-Aufpreis (€)</label>
-                  <input type="number" id="filSurcharge" step="0.5" value="0" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+                  <input type="number" id="filSurcharge" step="0.5" value="0" placeholder="0.00" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Kunden-Aufpreis in Euro" />
                   <p class="text-[11px] text-[#6E6A63] mt-1">Im Shop sichtbar (0,00 € Standard).</p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-[#57151E] mb-1">Einkaufspreis / Rolle (€) 🔒</label>
-                  <input type="number" id="filPurchasePrice" step="0.01" min="0" placeholder="z. B. 12.34" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#57151E]/30 bg-[#57151E]/[0.03] text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+                  <input type="number" id="filPurchasePrice" step="0.01" min="0" placeholder="z. B. 12.34" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#57151E]/30 bg-[#57151E]/[0.03] text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Interner Einkaufspreis in Euro" />
                   <p class="text-[11px] text-[#57151E]/80 mt-1">Nur für Admins gespeichert.</p>
                 </div>
               </div>
@@ -638,12 +668,12 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-[#57151E] mb-1">Marke 🔒</label>
-                  <input type="text" id="filBrand" placeholder="z. B. Bambu Lab, eSUN" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#57151E]/30 bg-[#57151E]/[0.03] text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+                  <input type="text" id="filBrand" placeholder="z. B. Bambu Lab, eSUN" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#57151E]/30 bg-[#57151E]/[0.03] text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Filamentmarke" />
                   <p class="text-[11px] text-[#57151E]/80 mt-1">Nur für Admins sichtbar.</p>
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-[#57151E] mb-1">Kommentar 🔒</label>
-                  <input type="text" id="filComment" placeholder="z. B. Interner Hinweis" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#57151E]/30 bg-[#57151E]/[0.03] text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+                  <input type="text" id="filComment" placeholder="z. B. Interner Hinweis" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#57151E]/30 bg-[#57151E]/[0.03] text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Interner Filament-Kommentar" />
                   <p class="text-[11px] text-[#57151E]/80 mt-1">Nur für Admins sichtbar.</p>
                 </div>
               </div>
@@ -662,7 +692,7 @@
               </div>
             </div>
             <div>
-              <input type="text" id="adminFilamentSearchInput" oninput="renderAdminFilamentsList()" placeholder="Filament nach Farbe, Material, Bambu-Code, Marke oder Kommentar suchen …" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 text-xs text-[#22211F] focus:bg-white focus:outline-none focus:border-[#57151E]" />
+              <input type="text" id="adminFilamentSearchInput" oninput="renderAdminFilamentsList()" placeholder="Filament nach Farbe, Material, Bambu-Code, Marke oder Kommentar suchen …" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 text-xs text-[#22211F] focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Filamente durchsuchen" />
             </div>
             <div id="adminFilamentsList" class="divide-y divide-[#E2DFD7]"></div>
           </div>
@@ -672,7 +702,7 @@
         <div id="admin-view-categories" class="hidden max-w-2xl bg-white rounded-3xl p-6 border border-[#E2DFD7] space-y-4">
           <h3 class="font-display text-lg font-bold text-[#22211F]">Kategorien verwalten</h3>
           <form onsubmit="addCategory(event)" class="flex items-stretch gap-2 w-full min-w-0">
-            <input type="text" id="newCategoryName" required placeholder="Neue Kategorie (z. B. Auto &amp; Fahrrad)" class="flex-1 min-w-0 w-full px-3.5 sm:px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-xs sm:text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+            <input type="text" id="newCategoryName" required maxlength="50" placeholder="Neue Kategorie (z. B. Auto &amp; Fahrrad)" class="flex-1 min-w-0 w-full px-3.5 sm:px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-xs sm:text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Name der neuen Kategorie" />
             <button type="submit" class="shrink-0 whitespace-nowrap px-4 sm:px-5 py-2.5 rounded-2xl bg-[#22211F] text-white text-xs font-medium hover:bg-[#3A3835] transition">
               Hinzufügen
             </button>
@@ -1148,7 +1178,7 @@
 
               <!-- Suchfeld für Vorlagen -->
               <div class="relative">
-                <input type="text" id="calcTemplateSearchInput" oninput="renderSavedCalculationsList()" placeholder="Vorlage nach Modell, Besteller oder Notiz suchen …" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 text-xs text-[#22211F] focus:bg-white focus:outline-none focus:border-[#57151E]" />
+                <input type="text" id="calcTemplateSearchInput" oninput="renderSavedCalculationsList()" placeholder="Vorlage nach Modell, Besteller oder Notiz suchen …" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 text-xs text-[#22211F] focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Preisberechnungen durchsuchen" />
               </div>
 
               <div id="savedCalculationsList" class="space-y-3 max-h-[780px] overflow-y-auto pr-0.5"></div>
@@ -1209,7 +1239,7 @@
           <span id="modalCategory" class="text-[11px] font-semibold uppercase tracking-wider text-[#57151E]">Kategorie</span>
           <h3 id="modalTitle" class="font-display text-xl font-bold text-[#22211F] mt-0.5">Modellname</h3>
         </div>
-        <button onclick="closeOrderModal()" class="w-8 h-8 rounded-full bg-[#F7F6F2] text-[#6E6A63] hover:text-[#22211F] flex items-center justify-center shrink-0">✕</button>
+        <button type="button" onclick="closeOrderModal()" class="w-8 h-8 rounded-full bg-[#F7F6F2] text-[#6E6A63] hover:text-[#22211F] flex items-center justify-center shrink-0">✕</button>
       </div>
 
       <!-- Swipe-Bildergalerie auch im Bestell-Modal -->
@@ -1242,7 +1272,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-[#22211F] mb-1">Stückzahl</label>
-            <input type="number" id="orderQty" min="1" max="25" value="1" oninput="updateOrderTotal()" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm" />
+            <input type="number" id="orderQty" min="1" max="25" value="1" oninput="updateOrderTotal()" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm" aria-label="Bestellmenge" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-[#22211F] mb-1">Gesamtpreis</label>
@@ -1253,17 +1283,17 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-[#22211F] mb-1">Dein Name *</label>
-            <input type="text" id="orderCustomerName" required placeholder="Vorname Nachname" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+            <input type="text" id="orderCustomerName" required maxlength="100" placeholder="Vorname Nachname" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Dein Name" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-[#22211F] mb-1">WhatsApp oder E-Mail *</label>
-            <input type="text" id="orderCustomerContact" required placeholder="Für Rückfragen" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+            <input type="text" id="orderCustomerContact" required maxlength="160" placeholder="Für Rückfragen" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="E-Mail-Adresse oder WhatsApp-Nummer" />
           </div>
         </div>
 
         <div>
           <label class="block text-xs font-semibold text-[#22211F] mb-1">Kommentar / Sonderwunsch (optional)</label>
-          <input type="text" id="orderComment" placeholder="z. B. Notiz oder Wunsch nach Versand" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+          <input type="text" id="orderComment" maxlength="1000" placeholder="z. B. Notiz oder Wunsch nach Versand" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Kommentar zur Bestellung" />
         </div>
 
         <!-- Pflichthinweise im Bestell-Modal -->
@@ -1287,7 +1317,7 @@
     <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-[#E2DFD7] space-y-4">
       <div class="flex items-center justify-between">
         <span class="px-3 py-1 rounded-full bg-[#EFECE6] text-[#22211F] text-xs font-semibold">Gespeichert • <span id="confRefId">#LP-0000</span></span>
-        <button onclick="closeConfirmationModal()" class="w-8 h-8 rounded-full bg-[#F7F6F2] text-[#6E6A63] flex items-center justify-center">✕</button>
+        <button type="button" onclick="closeConfirmationModal()" class="w-8 h-8 rounded-full bg-[#F7F6F2] text-[#6E6A63] flex items-center justify-center">✕</button>
       </div>
       <h3 id="confTitleText" class="font-display text-xl font-bold text-[#22211F]">Deine Anfrage ist eingegangen</h3>
       <p id="confDescriptionText" class="text-xs sm:text-sm text-[#6E6A63] leading-relaxed">
@@ -1314,7 +1344,7 @@
        6B. MATERIAL- & OBERFLÄCHEN-GUIDE MODAL
        ===================================================================== -->
   <div id="filamentGuideModal" onclick="if (event.target === this) closeFilamentGuideModal()" class="fixed inset-0 z-[55] hidden bg-[#22211F]/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl border border-[#E2DFD7] space-y-5 max-h-[90vh] overflow-y-auto">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl border border-[#E2DFD7] space-y-5 max-h-[90vh] max-h-[90dvh] overflow-y-auto">
       <div class="flex items-start justify-between gap-3">
         <div>
           <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#EFECE6] text-[#57151E] text-[10px] font-semibold uppercase tracking-wider">
@@ -1345,7 +1375,7 @@
               </tr>
               <tr>
                 <td class="py-2.5 px-3 sm:px-4 font-semibold text-[#22211F] align-top whitespace-nowrap">PETG</td>
-                <td class="py-2.5 px-3 sm:px-4 align-top">Zäher, schlagfester und wärmebeständiger (bis ca. 70 °C)</td>
+                <td class="py-2.5 px-3 sm:px-4 align-top">Zäher, schlagfester, wasserfest und wärmebeständiger (bis ca. 70 °C)</td>
                 <td class="py-2.5 px-3 sm:px-4 align-top text-[#22211F]">Deko, Wohnung, Küche, Bad, mechanische Halter</td>
               </tr>
               <tr>
@@ -1485,7 +1515,7 @@
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import {
       getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc,
-      onSnapshot, query, orderBy
+      onSnapshot, query, orderBy, runTransaction
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const isCloudConfigured = FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== "DEIN_API_KEY";
@@ -1504,7 +1534,73 @@
     const expandedCalcTemplateIds = new Set();
     let categories = [];
     let allOrders = [];
-    let localSavedRefs = JSON.parse(localStorage.getItem("ld_printlab_refs") || "[]");
+    function safeStorageGetJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw === null || raw === "") return fallback;
+        const parsed = JSON.parse(raw);
+        return parsed ?? fallback;
+      } catch (err) {
+        console.warn(`Lokaler Speicherwert "${key}" ist ungültig und wird zurückgesetzt:`, err);
+        return fallback;
+      }
+    }
+
+    function safeStorageGetArray(key, fallback = []) {
+      const value = safeStorageGetJSON(key, fallback);
+      return Array.isArray(value) ? value : fallback;
+    }
+
+    function safeStorageGetObject(key, fallback = {}) {
+      const value = safeStorageGetJSON(key, fallback);
+      return value && typeof value === "object" && !Array.isArray(value) ? value : fallback;
+    }
+
+    function safeStorageSetJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (err) {
+        console.warn(`Lokaler Speicherwert "${key}" konnte nicht gespeichert werden:`, err);
+        showToast("Lokaler Speicher ist nicht verfügbar oder voll. Bitte Daten zusätzlich anderweitig sichern.");
+        return false;
+      }
+    }
+
+    function createOrderReference() {
+      const bytes = new Uint8Array(6);
+      if (window.crypto?.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      return "#LP-" + Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+    }
+
+    function parseLocaleNumber(value) {
+      if (value === null || value === undefined) return NaN;
+      let cleaned = String(value).trim().replace(/[\s\u00a0]/g, "").replace(/€/g, "");
+      if (!cleaned || !/^[+-]?[\d.,]+$/.test(cleaned)) return NaN;
+      const comma = cleaned.lastIndexOf(",");
+      const dot = cleaned.lastIndexOf(".");
+      if (comma >= 0 && dot >= 0) {
+        // Das zuletzt vorkommende Trennzeichen gilt als Dezimaltrenner.
+        const decimal = comma > dot ? "," : ".";
+        const thousands = decimal === "," ? /\./g : /,/g;
+        cleaned = cleaned.replace(thousands, "").replace(decimal, ".");
+      } else if (comma >= 0) {
+        cleaned = cleaned.replace(/\./g, "").replace(",", ".");
+      } else if ((cleaned.match(/\./g) || []).length > 1) {
+        const parts = cleaned.split(".");
+        const last = parts.pop();
+        cleaned = parts.join("") + "." + last;
+      }
+      const parsed = Number(cleaned);
+      return Number.isFinite(parsed) ? parsed : NaN;
+    }
+
+    let localSavedRefs = safeStorageGetJSON("ld_printlab_refs", []);
+    if (!Array.isArray(localSavedRefs)) localSavedRefs = [];
 
     let activeCategory = "ALL";
     let activeOrderProduct = null;
@@ -1733,7 +1829,12 @@
 
     function safeHttpUrl(url) {
       const trimmed = String(url ?? "").trim();
-      return /^https?:\/\//i.test(trimmed) ? trimmed : "#";
+      try {
+        const parsed = new URL(trimmed);
+        return (parsed.protocol === "https:" || parsed.protocol === "http:") ? parsed.href : "#";
+      } catch (_) {
+        return "#";
+      }
     }
 
     function showToast(msg) {
@@ -2409,6 +2510,7 @@
               }
             }, err => {
               console.warn("Interne Kostendaten konnten nicht geladen werden:", err);
+              showToast("Interne Filament-Kosten konnten nicht geladen werden. Bitte Admin-Berechtigung prüfen.");
             });
           }
           if (!unsubscribePriceCalculations) {
@@ -2419,6 +2521,7 @@
               }
             }, err => {
               console.warn("Gespeicherte Preisberechnungen konnten nicht geladen werden:", err);
+              showToast("Gespeicherte Preisberechnungen konnten nicht geladen werden.");
             });
           }
           renderAdminAll();
@@ -2438,9 +2541,12 @@
       });
 
       const handleFirestoreError = err => {
-        document.getElementById("catalogLoader").classList.add("hidden");
+        document.getElementById("catalogLoader")?.classList.add("hidden");
         console.error("Firestore Fehler:", err);
-        showToast("Datenbank-Hinweis: " + (err?.message || "Zugriff nicht möglich"));
+        const permissionDenied = err?.code === "permission-denied";
+        showToast(permissionDenied
+          ? "Datenbankzugriff verweigert. Bitte Berechtigungen prüfen."
+          : "Daten konnten nicht vollständig geladen werden. Bitte Verbindung prüfen und Seite neu laden.");
       };
 
       onSnapshot(query(collection(db, "filaments"), orderBy("createdAt", "asc")), snap => {
@@ -2468,7 +2574,7 @@
         const cleanedRefs = Array.from(new Set(localSavedRefs)).filter(ref => existingRefs.has(ref));
         if (cleanedRefs.length !== localSavedRefs.length) {
           localSavedRefs = cleanedRefs;
-          localStorage.setItem("ld_printlab_refs", JSON.stringify(localSavedRefs));
+          safeStorageSetJSON("ld_printlab_refs", localSavedRefs);
         }
         updateBadges();
         renderMyOrders();
@@ -2481,17 +2587,17 @@
     } else {
       document.getElementById("demoModeBanner").classList.remove("hidden");
       document.getElementById("catalogLoader").classList.add("hidden");
-      filaments = sortFilaments(JSON.parse(localStorage.getItem("ld_demo_filaments") || "null") || [
+      filaments = sortFilaments(safeStorageGetArray("ld_demo_filaments", null) || [
         { id: "fil-1", name: "Mattschwarz", material: "PLA Basic", hex: "#000000", bambuCode: "10101", surcharge: 0, inStock: true },
         { id: "fil-2", name: "Reinweiß", material: "PETG Basic", hex: "#FFFFFF", bambuCode: "30106", surcharge: 0, inStock: true },
         { id: "fil-3", name: "Grau", material: "PETG Basic", hex: "#8E9089", bambuCode: "30107", surcharge: 0, inStock: true }
       ]);
-      filamentCosts = JSON.parse(localStorage.getItem("ld_demo_filament_costs") || "{}");
-      priceCalculations = JSON.parse(localStorage.getItem("ld_demo_price_calculations") || "[]");
-      categories = JSON.parse(localStorage.getItem("ld_demo_categories") || "null") ||
+      filamentCosts = safeStorageGetObject("ld_demo_filament_costs", {});
+      priceCalculations = safeStorageGetArray("ld_demo_price_calculations", []);
+      categories = safeStorageGetArray("ld_demo_categories", null) ||
         DEFAULT_CATEGORIES.map((name, i) => ({ id: "cat-" + i, name, order: i }));
-      products = sortProducts(JSON.parse(localStorage.getItem("ld_demo_products") || "[]"));
-      allOrders = JSON.parse(localStorage.getItem("ld_demo_orders") || "[]");
+      products = sortProducts(safeStorageGetArray("ld_demo_products", []));
+      allOrders = safeStorageGetArray("ld_demo_orders", []);
       renderAllViews();
       updateBadges();
     }
@@ -2499,13 +2605,13 @@
     function syncDemoStorage() {
       if (isCloudConfigured) return;
       filaments = sortFilaments(filaments);
-      localStorage.setItem("ld_demo_filaments", JSON.stringify(filaments));
-      localStorage.setItem("ld_demo_filament_costs", JSON.stringify(filamentCosts));
-      localStorage.setItem("ld_demo_price_calculations", JSON.stringify(priceCalculations));
-      localStorage.setItem("ld_demo_categories", JSON.stringify(categories));
+      safeStorageSetJSON("ld_demo_filaments", filaments);
+      safeStorageSetJSON("ld_demo_filament_costs", filamentCosts);
+      safeStorageSetJSON("ld_demo_price_calculations", priceCalculations);
+      safeStorageSetJSON("ld_demo_categories", categories);
       products = sortProducts(products);
-      localStorage.setItem("ld_demo_products", JSON.stringify(products));
-      localStorage.setItem("ld_demo_orders", JSON.stringify(allOrders));
+      safeStorageSetJSON("ld_demo_products", products);
+      safeStorageSetJSON("ld_demo_orders", allOrders);
       renderAllViews();
       updateBadges();
     }
@@ -2648,7 +2754,7 @@
         const isActive = activeCategory === cat;
         const label = cat === "ALL" ? "Alle Modelle" : cat;
         return `
-          <button onclick="setCategoryFilter('${escapeHtml(cat.replace(/\\/g, "\\\\").replace(/'/g, "\\'"))}')"
+          <button type="button" onclick="setCategoryFilter('${escapeHtml(cat.replace(/\\/g, "\\\\").replace(/'/g, "\\'"))}')"
             class="px-4 py-1.5 rounded-full text-xs font-medium border transition whitespace-nowrap ${
               isActive
                 ? "bg-[#22211F] text-white border-[#22211F]"
@@ -2792,7 +2898,7 @@
               </div>
 
               <div>
-                <button onclick="openOrderModal('${p.id}')" ${hasColors ? "" : "disabled"}
+                <button type="button" onclick="openOrderModal('${p.id}')" ${hasColors ? "" : "disabled"}
                   class="w-full py-3 px-4 rounded-full font-medium text-sm transition ${
                     hasColors
                       ? "bg-[#22211F] hover:bg-[#3A3835] text-white"
@@ -2908,18 +3014,33 @@
       if (!activeOrderProduct) return;
 
       const btn = document.getElementById("confirmOrderBtn");
-      btn.disabled = true;
-      btn.textContent = "Wird gesendet …";
+      if (btn?.disabled) return;
 
       const chosenFil = filaments.find(f => f.id === selectedModalFilamentId);
       const surcharge = getFilamentSurchargeForProduct(activeOrderProduct, chosenFil);
       const chosenSize = getProductSizes(activeOrderProduct)[selectedModalSizeIndex] || getProductSizes(activeOrderProduct)[0];
       const unitPrice = getProductUnitPriceWithFilament(activeOrderProduct, chosenFil, chosenSize);
-      const qty = Math.max(1, parseInt(document.getElementById("orderQty").value || "1", 10));
+      const qtyInput = document.getElementById("orderQty");
+      const qty = Number.parseInt(qtyInput?.value || "1", 10);
+      if (!Number.isInteger(qty) || qty < 1 || qty > 25) {
+        showToast("Bitte eine Stückzahl zwischen 1 und 25 angeben.");
+        qtyInput?.focus();
+        return;
+      }
       const customerName = document.getElementById("orderCustomerName").value.trim();
       const customerContact = document.getElementById("orderCustomerContact").value.trim();
       const comment = document.getElementById("orderComment").value.trim();
-      const refId = "#LP-" + Math.floor(1000 + Math.random() * 9000);
+      if (!customerName || !customerContact) {
+        showToast("Bitte Name und Kontaktmöglichkeit vollständig ausfüllen.");
+        return;
+      }
+      if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+        showToast("Der Preis konnte nicht korrekt berechnet werden. Bitte wähle Größe und Farbe erneut.");
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "Wird gesendet …";
+      const refId = createOrderReference();
       const total = unitPrice * qty;
       const now = Date.now();
 
@@ -3146,6 +3267,7 @@
       }
     };
 
+    let isSubmittingCustomLink = false;
     window.submitCustomLinkRequest = async function(e) {
       e.preventDefault();
       if (customRequestMode === "file") {
@@ -3154,6 +3276,7 @@
       }
 
       const btn = document.getElementById("customSubmitBtn");
+      if (isSubmittingCustomLink || btn?.disabled) return;
 
       const modelUrl = document.getElementById("customModelUrl").value.trim();
       if (!modelUrl) {
@@ -3161,20 +3284,35 @@
         return;
       }
 
-      if (!/^https?:\/\//i.test(modelUrl)) {
+      let parsedModelUrl;
+      try {
+        parsedModelUrl = new URL(modelUrl);
+      } catch (_) { parsedModelUrl = null; }
+      if (!parsedModelUrl || !["http:", "https:"].includes(parsedModelUrl.protocol)) {
         showToast("Bitte gib einen gültigen Link beginnend mit https:// ein.");
         return;
       }
 
       const chosenFil = filaments.find(x => x.id === selectedCustomFilamentId) || null;
       const filamentName = chosenFil ? `${chosenFil.name} (${chosenFil.material})` : "Nach Absprache";
-      const qty = Math.max(1, parseInt(document.getElementById("customQty").value || "1", 10));
+      const qtyInput = document.getElementById("customQty");
+      const qty = Number.parseInt(qtyInput?.value || "1", 10);
       const customerName = document.getElementById("customCustomerName").value.trim();
       const customerContact = document.getElementById("customCustomerContact").value.trim();
+      if (!Number.isInteger(qty) || qty < 1 || qty > 50) {
+        showToast("Bitte eine Stückzahl zwischen 1 und 50 angeben.");
+        qtyInput?.focus();
+        return;
+      }
+      if (!customerName || !customerContact) {
+        showToast("Bitte Name und Kontaktmöglichkeit vollständig ausfüllen.");
+        return;
+      }
       const comment = document.getElementById("customNotes").value.trim();
-      const refId = "#LP-" + Math.floor(1000 + Math.random() * 9000);
+      const refId = createOrderReference();
       const now = Date.now();
 
+      isSubmittingCustomLink = true;
       btn.disabled = true;
       btn.textContent = "Wird übermittelt …";
 
@@ -3227,6 +3365,7 @@
         console.error("Fehler beim Übermitteln der Link-Anfrage:", err);
         showToast("Fehler beim Senden: " + (err?.message || "Unbekannter Fehler"));
       } finally {
+        isSubmittingCustomLink = false;
         btn.disabled = false;
         btn.textContent = "Unverbindliches Angebot anfragen";
       }
@@ -3259,6 +3398,14 @@
         return;
       }
 
+      const qtyInput = document.getElementById("customQty");
+      const qty = Number.parseInt(qtyInput?.value || "1", 10);
+      if (!Number.isInteger(qty) || qty < 1 || qty > 50) {
+        showToast("Bitte eine Stückzahl zwischen 1 und 50 angeben.");
+        qtyInput?.focus();
+        return;
+      }
+
       if (document.activeElement && typeof document.activeElement.blur === "function") {
         document.activeElement.blur();
       }
@@ -3273,9 +3420,8 @@
 
       const chosenFil = filaments.find(x => x.id === selectedCustomFilamentId) || null;
       const filamentName = chosenFil ? `${chosenFil.name} (${chosenFil.material})` : "Nach Absprache";
-      const qty = Math.max(1, parseInt(document.getElementById("customQty")?.value || "1", 10));
       const comment = (document.getElementById("customNotes")?.value || "").trim();
-      const refId = "#LP-" + Math.floor(1000 + Math.random() * 9000);
+      const refId = createOrderReference();
       const now = Date.now();
 
       const orderPayload = {
@@ -3417,7 +3563,8 @@
     function rememberOrderRef(refId) {
       if (!localSavedRefs.includes(refId)) {
         localSavedRefs.unshift(refId);
-        localStorage.setItem("ld_printlab_refs", JSON.stringify(localSavedRefs));
+        localSavedRefs = [...new Set(localSavedRefs)].slice(0, 100);
+        safeStorageSetJSON("ld_printlab_refs", localSavedRefs);
       }
       updateBadges();
       renderMyOrders();
@@ -3490,10 +3637,23 @@
       }
     };
 
-    function formatStatusTimestamp(ts) {
-      if (!ts) return "";
+    function toSafeDate(value) {
+      if (value === null || value === undefined || value === "") return null;
       try {
-        return new Date(ts).toLocaleString("de-DE", {
+        const date = value && typeof value.toDate === "function"
+          ? value.toDate()
+          : (typeof value === "number" && value > 0 && value < 100000000000
+            ? new Date(value * 1000)
+            : new Date(value));
+        return Number.isNaN(date.getTime()) ? null : date;
+      } catch (_) { return null; }
+    }
+
+    function formatStatusTimestamp(ts) {
+      const date = toSafeDate(ts);
+      if (!date) return "";
+      try {
+        return date.toLocaleString("de-DE", {
           day: "2-digit",
           month: "2-digit",
           year: "numeric",
@@ -3526,7 +3686,8 @@
     }
 
     function renderMyOrderCard(o) {
-      const dateStr = o.createdAt ? new Date(o.createdAt).toLocaleDateString("de-DE") : "";
+      const orderDate = toSafeDate(o.createdAt);
+      const dateStr = orderDate ? orderDate.toLocaleDateString("de-DE") : "";
       const history = getOrderStatusHistory(o);
       return `
         <div class="p-4 sm:p-5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 space-y-3">
@@ -3797,7 +3958,7 @@
               ${o.comment ? `<p class="text-xs text-[#22211F] bg-[#F7F6F2] px-3 py-2 rounded-xl mt-2 border border-[#E2DFD7]">Kommentar: ${escapeHtml(o.comment)}</p>` : ""}
             </div>
 
-            <button onclick="deleteOrder('${o.id}')" class="text-xs text-[#6E6A63] hover:text-red-600 underline">Löschen</button>
+            <button type="button" onclick="deleteOrder('${o.id}')" class="text-xs text-[#6E6A63] hover:text-red-600 underline">Löschen</button>
           </div>
 
           <!-- Kompakter Status-Verlauf für den Admin -->
@@ -3836,10 +3997,10 @@
           `}
 
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="saveOrderUpdate('${o.id}')" class="px-4 py-2 rounded-full bg-[#22211F] text-white text-xs font-medium hover:bg-[#3A3835] transition">
+            <button type="button" onclick="saveOrderUpdate('${o.id}')" class="px-4 py-2 rounded-full bg-[#22211F] text-white text-xs font-medium hover:bg-[#3A3835] transition">
               Status ${isQuoteRequest ? "& Angebot " : ""}speichern
             </button>
-            <button onclick="copyAdminReply('${o.id}')" class="px-4 py-2 rounded-full bg-[#EFECE6] text-[#22211F] text-xs font-medium hover:bg-[#E2DFD7] transition">
+            <button type="button" onclick="copyAdminReply('${o.id}')" class="px-4 py-2 rounded-full bg-[#EFECE6] text-[#22211F] text-xs font-medium hover:bg-[#E2DFD7] transition">
               Antworttext kopieren
             </button>
           </div>
@@ -3881,12 +4042,33 @@
       ].join("");
     }
 
+    const savingOrderUpdates = new Set();
     window.saveOrderUpdate = async function(orderId) {
+      if (savingOrderUpdates.has(orderId)) return;
       const existingOrder = allOrders.find(o => o.id === orderId);
+      if (!existingOrder) {
+        showToast("Diese Anfrage wurde nicht gefunden. Bitte aktualisiere die Ansicht.");
+        return;
+      }
       const status = document.getElementById("status-" + orderId).value;
       const qPriceEl = document.getElementById("qprice-" + orderId);
       const qPriceRaw = qPriceEl ? qPriceEl.value : "";
       const adminNote = document.getElementById("qnote-" + orderId).value.trim();
+      const parsedQuote = qPriceRaw.trim() === "" ? null : parseLocaleNumber(qPriceRaw);
+      if (parsedQuote !== null && (!Number.isFinite(parsedQuote) || parsedQuote < 0)) {
+        showToast("Bitte einen gültigen Angebotspreis ab 0,00 € eingeben.");
+        qPriceEl?.focus();
+        return;
+      }
+      if (adminNote.length > 2000) {
+        showToast("Die Notiz darf maximal 2.000 Zeichen enthalten.");
+        document.getElementById("qnote-" + orderId)?.focus();
+        return;
+      }
+      const saveBtn = document.querySelector(`[onclick="saveOrderUpdate('${orderId}')"]`);
+      const saveBtnOriginalText = saveBtn?.textContent || "Status speichern";
+      savingOrderUpdates.add(orderId);
+      if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "Speichert …"; }
 
       const now = Date.now();
       const history = existingOrder ? [...getOrderStatusHistory(existingOrder)] : [];
@@ -3898,14 +4080,23 @@
       const updates = {
         status,
         statusHistory: history,
-        quotedPrice: qPriceRaw ? parseFloat(qPriceRaw) : null,
+        quotedPrice: parsedQuote === null ? null : Math.round(parsedQuote * 100) / 100,
         adminNote,
         updatedAt: now
       };
 
       try {
         if (isCloudConfigured) {
-          await updateDoc(doc(db, "orders", orderId), updates);
+          const orderRef = doc(db, "orders", orderId);
+          await runTransaction(db, async transaction => {
+            const freshSnap = await transaction.get(orderRef);
+            if (!freshSnap.exists()) throw new Error("Die Anfrage wurde zwischenzeitlich gelöscht.");
+            const freshOrder = { id: freshSnap.id, ...freshSnap.data() };
+            const freshHistory = getOrderStatusHistory(freshOrder);
+            const freshLast = freshHistory[freshHistory.length - 1];
+            if (!freshLast || freshLast.status !== status) freshHistory.push({ status, timestamp: now });
+            transaction.update(orderRef, { ...updates, statusHistory: freshHistory });
+          });
         } else {
           const idx = allOrders.findIndex(o => o.id === orderId);
           if (idx > -1) Object.assign(allOrders[idx], updates);
@@ -3915,6 +4106,9 @@
       } catch (err) {
         console.error("Fehler beim Speichern des Status:", err);
         showToast("Fehler beim Speichern: " + (err?.message || "Unbekannter Fehler"));
+      } finally {
+        savingOrderUpdates.delete(orderId);
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = saveBtnOriginalText; }
       }
     };
 
@@ -4280,6 +4474,16 @@
       const editId = document.getElementById("editProductId").value;
       const title = document.getElementById("prodTitle").value.trim();
       const category = document.getElementById("prodCategory").value;
+      if (!title || title.length > 100) {
+        showToast("Bitte einen Modellnamen mit 1 bis 100 Zeichen eingeben.");
+        document.getElementById("prodTitle").focus();
+        return;
+      }
+      if (!category) {
+        showToast("Bitte eine Kategorie auswählen.");
+        document.getElementById("prodCategory").focus();
+        return;
+      }
       const sizeRows = [...document.querySelectorAll("#productSizesContainer [data-product-size-row]")];
       const sizes = sizeRows.map(row => ({
         name: row.querySelector("[data-size-name]").value.trim(),
@@ -4288,6 +4492,11 @@
       const validSizes = sizes.length > 0 && sizes.every(size => size.name && Number.isFinite(size.price) && size.price >= 0.5);
       const price = validSizes ? Math.min(...sizes.map(size => size.price)) : NaN;
       const description = document.getElementById("prodDescription").value.trim();
+      if (description.length > 2000) {
+        showToast("Die Beschreibung darf maximal 2.000 Zeichen enthalten.");
+        document.getElementById("prodDescription").focus();
+        return;
+      }
       const filamentIds = [...document.querySelectorAll("input[name='prodFilCheck']:checked")].map(cb => cb.value);
 
       if (!validSizes) {
@@ -4307,17 +4516,24 @@
       const defaultFilamentId = filamentIds.includes(selectedDefaultRaw) ? selectedDefaultRaw : filamentIds[0];
 
       const filamentSurcharges = {};
+      let invalidFilamentSurcharge = false;
       filamentIds.forEach(fid => {
         const inp = document.querySelector(`input[data-fil-surcharge="${fid}"]`);
         if (inp && inp.value.trim() !== "") {
-          const parsed = parseFloat(inp.value);
-          if (Number.isFinite(parsed)) {
-            filamentSurcharges[fid] = parsed;
+          const parsed = parseLocaleNumber(inp.value);
+          if (Number.isFinite(parsed) && parsed >= 0) {
+            filamentSurcharges[fid] = Math.round(parsed * 100) / 100;
+          } else {
+            showToast("Filament-Aufpreise müssen gültige Werte ab 0,00 € sein.");
+            inp.focus();
+            invalidFilamentSurcharge = true;
           }
         }
       });
+      if (invalidFilamentSurcharge) return;
 
       const btn = document.getElementById("saveProductBtn");
+      if (btn?.disabled) return;
       btn.disabled = true;
       btn.textContent = "Wird gespeichert …";
 
@@ -4350,7 +4566,7 @@
 
         if (isCloudConfigured) {
           if (editId) {
-            await setDoc(doc(db, "products", editId), payload);
+            await setDoc(doc(db, "products", editId), payload, { merge: true });
           } else {
             await addDoc(collection(db, "products"), payload);
           }
@@ -4518,7 +4734,7 @@
                   class="w-7 h-6 rounded-lg border border-[#E2DFD7] bg-[#F7F6F2] hover:bg-[#EFECE6] text-[#22211F] text-xs font-semibold flex items-center justify-center transition ${isLast ? "opacity-35 cursor-not-allowed pointer-events-none" : ""}">↓</button>
               </div>
               <div class="relative w-12 h-12 rounded-xl overflow-hidden bg-[#EFECE6] shrink-0">
-                <img src="${imgs[0]}" class="w-full h-full object-cover" />
+                <img src="${imgs[0]}" alt="${escapeHtml(p.title)}" loading="lazy" class="w-full h-full object-cover" />
                 ${imgs.length > 1 ? `<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/70 text-white text-[9px]">${imgs.length}</span>` : ""}
               </div>
               <div class="min-w-0">
@@ -4530,8 +4746,8 @@
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0 ml-auto sm:ml-0">
-              <button onclick="editProduct('${p.id}')" class="px-3 py-1.5 rounded-full bg-[#F7F6F2] hover:bg-[#EFECE6] text-xs font-medium text-[#22211F]">Bearbeiten</button>
-              <button onclick="deleteProduct('${p.id}')" class="px-2.5 py-1.5 rounded-full text-xs text-red-600 hover:bg-red-50">Löschen</button>
+              <button type="button" onclick="editProduct('${p.id}')" class="px-3 py-1.5 rounded-full bg-[#F7F6F2] hover:bg-[#EFECE6] text-xs font-medium text-[#22211F]">Bearbeiten</button>
+              <button type="button" onclick="deleteProduct('${p.id}')" class="px-2.5 py-1.5 rounded-full text-xs text-red-600 hover:bg-red-50">Löschen</button>
             </div>
           </div>
         `;
@@ -4545,15 +4761,36 @@
       const name = document.getElementById("filName").value.trim();
       const bambuCode = document.getElementById("filBambuCode").value.trim();
       const material = document.getElementById("filMaterial").value;
+      if (!name || name.length > 80) {
+        showToast("Bitte einen Filamentnamen mit 1 bis 80 Zeichen eingeben.");
+        document.getElementById("filName").focus();
+        return;
+      }
+      if (!material) {
+        showToast("Bitte ein Material auswählen.");
+        document.getElementById("filMaterial").focus();
+        return;
+      }
       const hex = sanitizeHexColor(document.getElementById("filHexInput")?.value || document.getElementById("filHex").value, "#1E1E1E");
       const isDualColor = !!document.getElementById("filIsDualColor")?.checked;
       const hex2 = isDualColor
         ? sanitizeHexColor(document.getElementById("filHexInput2")?.value || document.getElementById("filHex2")?.value, "#D4AF37")
         : "";
-      const surchargeRaw = parseFloat(document.getElementById("filSurcharge").value);
-      const surcharge = Number.isFinite(surchargeRaw) ? surchargeRaw : 0;
+      const surchargeRaw = parseLocaleNumber(document.getElementById("filSurcharge").value);
+      if (!Number.isFinite(surchargeRaw) || surchargeRaw < 0) {
+        showToast("Bitte einen gültigen Kunden-Aufpreis ab 0,00 € eingeben.");
+        document.getElementById("filSurcharge").focus();
+        return;
+      }
+      const surcharge = Math.round(surchargeRaw * 100) / 100;
 
-      const ekRaw = parseFloat(document.getElementById("filPurchasePrice").value);
+      const ekInput = document.getElementById("filPurchasePrice").value.trim();
+      const ekRaw = ekInput === "" ? NaN : parseLocaleNumber(ekInput);
+      if (ekInput !== "" && (!Number.isFinite(ekRaw) || ekRaw < 0)) {
+        showToast("Bitte einen gültigen Einkaufspreis ab 0,00 € eingeben.");
+        document.getElementById("filPurchasePrice").focus();
+        return;
+      }
       const hasEk = Number.isFinite(ekRaw) && ekRaw >= 0;
       const brand = (document.getElementById("filBrand")?.value || "").trim();
       const adminComment = (document.getElementById("filComment")?.value || "").trim();
@@ -4628,7 +4865,7 @@
             updatedAt: Date.now()
           }, { merge: true });
         } else {
-          localStorage.setItem("ld_demo_filament_costs", JSON.stringify(filamentCosts));
+          safeStorageSetJSON("ld_demo_filament_costs", filamentCosts);
         }
         const listEl = document.getElementById("adminFilamentsList");
         if (!listEl || !listEl.contains(document.activeElement)) {
@@ -4644,8 +4881,13 @@
     window.updateFilamentPurchasePrice = async function(filId, rawVal) {
       if (!isAdminLoggedIn) return;
       const trimmed = String(rawVal).trim();
-      const parsed = parseFloat(trimmed);
-      const purchasePrice = trimmed !== "" && Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+      const parsed = parseLocaleNumber(trimmed);
+      if (trimmed !== "" && (!Number.isFinite(parsed) || parsed < 0)) {
+        showToast("Bitte einen gültigen Einkaufspreis ab 0,00 € eingeben.");
+        renderAdminFilamentsList();
+        return;
+      }
+      const purchasePrice = trimmed === "" ? 0 : Math.round(parsed * 100) / 100;
       const existingCost = filamentCosts[filId] || {};
       const rollCount = Number(existingCost.rollCount || 1);
       const totalCost = Number((purchasePrice * rollCount).toFixed(2));
@@ -4670,8 +4912,13 @@
     };
 
     window.updateFilamentSurcharge = async function(filId, rawVal) {
-      const parsed = parseFloat(rawVal);
-      const surcharge = Number.isFinite(parsed) ? parsed : 0;
+      const parsed = parseLocaleNumber(rawVal);
+      if (!Number.isFinite(parsed) || parsed < 0) {
+        showToast("Bitte einen gültigen Aufpreis von mindestens 0,00 € eingeben.");
+        renderAdminFilamentsList();
+        return;
+      }
+      const surcharge = Math.round(parsed * 100) / 100;
       try {
         if (isCloudConfigured) {
           await updateDoc(doc(db, "filaments", filId), { surcharge });
@@ -4704,6 +4951,13 @@
     };
 
     window.deleteFilament = async function(filId) {
+      const linkedProducts = products.filter(p =>
+        (Array.isArray(p.filamentIds) && p.filamentIds.includes(filId)) || p.defaultFilamentId === filId
+      );
+      if (linkedProducts.length) {
+        showToast(`Dieses Filament wird noch von ${linkedProducts.length} Modell(en) verwendet. Entferne es zuerst in den betroffenen Modellen.`);
+        return;
+      }
       if (!confirm("Filamentrolle wirklich löschen?")) return;
       try {
         if (isCloudConfigured) {
@@ -4809,7 +5063,7 @@
                   class="w-12 bg-transparent text-xs font-semibold text-[#22211F] text-right focus:outline-none" />
                 <span>€</span>
               </label>
-              <button onclick="toggleFilamentStock('${f.id}', ${!f.inStock})"
+              <button type="button" onclick="toggleFilamentStock('${f.id}', ${!f.inStock})"
                 class="px-3 py-1.5 rounded-full text-xs font-medium border transition ${
                   f.inStock
                     ? "bg-[#22211F] text-white border-[#22211F]"
@@ -4817,7 +5071,7 @@
                 }">
                 ${f.inStock ? "Vorrätig" : "Leer"}
               </button>
-              <button onclick="deleteFilament('${f.id}')" class="text-xs text-[#6E6A63] hover:text-red-600 px-1.5" title="Löschen">✕</button>
+              <button type="button" onclick="deleteFilament('${f.id}')" class="text-xs text-[#6E6A63] hover:text-red-600 px-1.5" title="Löschen">✕</button>
             </div>
           </div>
 
@@ -4845,7 +5099,16 @@
     window.addCategory = async function(e) {
       e.preventDefault();
       const name = document.getElementById("newCategoryName").value.trim();
-      if (!name) return;
+      if (!name || name.length > 50) {
+        showToast("Bitte einen Kategorienamen mit 1 bis 50 Zeichen eingeben.");
+        document.getElementById("newCategoryName").focus();
+        return;
+      }
+      if (categories.some(c => String(c.name || "").trim().toLocaleLowerCase("de") === name.toLocaleLowerCase("de"))) {
+        showToast("Diese Kategorie existiert bereits.");
+        document.getElementById("newCategoryName").focus();
+        return;
+      }
       try {
         if (isCloudConfigured) {
           await addDoc(collection(db, "categories"), { name, order: categories.length });
@@ -4862,10 +5125,17 @@
     };
 
     window.deleteCategory = async function(catId) {
+      const category = categories.find(c => c.id === catId);
+      const linkedProducts = category ? products.filter(p => p.category === category.name) : [];
+      if (linkedProducts.length) {
+        showToast(`Diese Kategorie wird noch von ${linkedProducts.length} Modell(en) verwendet. Weise die Modelle zuerst einer anderen Kategorie zu.`);
+        return;
+      }
       if (catId.startsWith("def-")) {
         showToast("Lege zuerst eine eigene Kategorie an.");
         return;
       }
+      if (!confirm(`Kategorie „${category?.name || ""}“ wirklich löschen?`)) return;
       try {
         if (isCloudConfigured) {
           await deleteDoc(doc(db, "categories", catId));
@@ -4885,7 +5155,7 @@
       box.innerHTML = categories.map(c => `
         <div class="py-3 flex items-center justify-between">
           <span class="text-sm font-medium text-[#22211F]">${escapeHtml(c.name)}</span>
-          <button onclick="deleteCategory('${c.id}')" class="text-xs text-[#6E6A63] hover:text-red-600">Entfernen</button>
+          <button type="button" onclick="deleteCategory('${c.id}')" class="text-xs text-[#6E6A63] hover:text-red-600">Entfernen</button>
         </div>
       `).join("");
     }
