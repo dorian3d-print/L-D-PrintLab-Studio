@@ -125,6 +125,161 @@
       border: 2px solid #FFFFFF;
       box-shadow: 0 2px 6px rgba(87, 21, 30, 0.35);
     }
+
+    /* ================================================================
+       L&D PRINTLAB – UI-KONSISTENZLAYER
+       Einheitliche Komponentenregeln; Markenfarben und Funktionsklassen
+       bleiben bewusst erhalten. Diese Regeln ergänzen Tailwind-Klassen.
+       ================================================================ */
+    :root {
+      --ui-space-1: 4px;
+      --ui-space-2: 8px;
+      --ui-space-3: 12px;
+      --ui-space-4: 16px;
+      --ui-space-5: 20px;
+      --ui-space-6: 24px;
+      --ui-radius-control: 12px;
+      --ui-radius-card: 22px;
+      --ui-shadow-card: 0 2px 10px rgba(34, 33, 31, .045);
+      --ui-shadow-card-hover: 0 8px 24px rgba(34, 33, 31, .085);
+      --ui-focus-ring: 0 0 0 3px rgba(87, 21, 30, .13);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-padding-top: 1rem; }
+    body { line-height: 1.5; }
+    h1, h2, h3, h4 { line-height: 1.22; letter-spacing: -.025em; }
+    p { line-height: 1.6; }
+    button, input, select, textarea { font: inherit; }
+
+    /* Formulare: gleiche Höhe, Typografie, Abstände und Fokuszustände. */
+    input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+    select, textarea {
+      min-width: 0;
+      border: 1px solid var(--border-soft);
+      border-radius: var(--ui-radius-control);
+      color: var(--text-primary);
+      background-color: #fff;
+      line-height: 1.4;
+      transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+    }
+    input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+    select { min-height: 44px; }
+    textarea { min-height: 88px; resize: vertical; }
+    input::placeholder, textarea::placeholder { color: #918B82; opacity: 1; }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--brand-burgundy) !important;
+      outline: none !important;
+      box-shadow: var(--ui-focus-ring);
+      background-color: #fff;
+    }
+    input:disabled, select:disabled, textarea:disabled { background-color: #F1EFEA; }
+    input[type="checkbox"], input[type="radio"] { accent-color: var(--brand-burgundy); }
+    input[type="file"] { max-width: 100%; font-size: .875rem; }
+    input[type="color"] { min-height: 40px; }
+
+    /* Buttons: einheitliche Mindesthöhe und Interaktion, Form und Farbrolle bleiben erhalten. */
+    button, [role="button"] {
+      touch-action: manipulation;
+      transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+      transition-duration: .16s;
+      transition-timing-function: ease;
+    }
+    button:not(:disabled) { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    button:not(.w-7):not(.w-8):not(.w-9):not(.w-10):not(.h-7):not(.h-8):not(.h-9):not(.h-10) {
+      min-height: 40px;
+    }
+    button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
+      outline: 2px solid var(--brand-burgundy);
+      outline-offset: 3px;
+      box-shadow: 0 0 0 4px rgba(87, 21, 30, .10);
+    }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    a { text-underline-offset: 3px; }
+
+    /* Oberflächen/Karten: wiederkehrende weiße Panels erhalten dieselbe Kontur. */
+    [class~="rounded-3xl"][class~="border"],
+    [class~="rounded-3xl"][class~="border-2"] {
+      border-radius: var(--ui-radius-card);
+      border-color: var(--border-soft);
+    }
+    article[class~="rounded-3xl"] {
+      box-shadow: var(--ui-shadow-card);
+      transition: box-shadow .18s ease, transform .18s ease;
+    }
+    article[class~="rounded-3xl"]:hover { box-shadow: var(--ui-shadow-card-hover); }
+    #emptyCatalogState, #adminLoginBox, #calcResultCard,
+    #admin-view-categories > div, #orderModal > div,
+    #confirmationModal > div, #filamentGuideModal > div,
+    #imageLightboxModal > div {
+      box-shadow: var(--ui-shadow-card);
+    }
+
+    /* Navigation und Tabs: klarer, einheitlicher aktiver Zustand. */
+    .nav-btn, .admin-sub-btn, .calc-stage-btn { min-height: 40px; }
+    .nav-btn:focus-visible, .admin-sub-btn:focus-visible, .calc-stage-btn:focus-visible {
+      outline-offset: 2px;
+    }
+    #categoryPills { padding-block: 3px 6px; }
+
+    /* Tabellen und lange Admin-Inhalte dürfen auf Mobilgeräten nicht sprengen. */
+    table { width: 100%; }
+    th, td { vertical-align: middle; }
+    #admin-view-orders, #admin-view-products, #admin-view-filaments,
+    #admin-view-categories, #admin-view-calculator { min-width: 0; }
+    [class*="overflow-x-auto"] { -webkit-overflow-scrolling: touch; }
+    img { height: auto; }
+
+    /* Modals: konsistente Ränder, sichere Viewport-Höhe und mobile Bottom-Sheet-Anmutung. */
+    #orderModal, #confirmationModal, #filamentGuideModal, #imageLightboxModal {
+      padding: clamp(10px, 3vw, 24px);
+      overscroll-behavior: contain;
+    }
+    #orderModal > div, #confirmationModal > div, #filamentGuideModal > div {
+      max-height: min(92dvh, 900px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .modal-scroll-area { -webkit-overflow-scrolling: touch; }
+
+    /* Einheitliche Text-Hierarchie bei Feldbeschriftungen. */
+    label { line-height: 1.35; }
+    label.block { margin-bottom: .35rem; }
+    small, .text-\[11px\] { line-height: 1.45; }
+
+    @media (hover: hover) and (pointer: fine) {
+      button:not(:disabled):hover { filter: brightness(.98); }
+      a:hover { text-decoration-thickness: 1.5px; }
+    }
+    @media (max-width: 639px) {
+      body { font-size: 15px; }
+      input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+      select, textarea { font-size: 16px !important; }
+      textarea { min-height: 96px; }
+      #orderModal, #confirmationModal, #filamentGuideModal { align-items: flex-end; }
+      #orderModal > div, #filamentGuideModal > div {
+        width: 100%;
+        max-height: 92dvh;
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+        padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+      }
+      #confirmationModal > div { width: 100%; }
+      .site-logo { max-width: 100%; }
+    }
+    @media (min-width: 640px) {
+      #orderModal > div, #confirmationModal > div, #filamentGuideModal > div { margin-inline: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-[#8C7765]/20">
