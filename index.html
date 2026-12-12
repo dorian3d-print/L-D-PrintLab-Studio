@@ -347,7 +347,7 @@
           <!-- 4. Kommentar / Sonderwunsch -->
           <div>
             <label for="customNotes" class="block text-xs font-semibold text-[#22211F] mb-1.5">Kommentar / Sonderwunsch (optional)</label>
-            <textarea id="customNotes" maxlength="1000" rows="3" oninput="updateCustomEmailTemplate()" placeholder="z. B. Besondere Größe, Farbwünsche bei Mehrfarbdruck, Einsatzbereich oder Wunsch nach Versand" class="w-full min-h-[5.5rem] px-4 py-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm leading-relaxed focus:bg-white focus:outline-none focus:border-[#57151E]"></textarea>
+            <textarea id="customNotes" maxlength="1000" rows="3" oninput="updateCustomEmailTemplate()" placeholder="z. B. Besondere Größe, Farbwünsche bei Mehrfarbdruck, Einsatzbereich oder Wunsch nach Versand" class="w-full min-h-[5.5rem] px-4 py-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-base sm:text-sm leading-relaxed focus:bg-white focus:outline-none focus:border-[#57151E]"></textarea>
           </div>
 
           <!-- 5A. Absende-Button für Link-Anfrage (nur im Link-Modus sichtbar) -->
@@ -425,7 +425,7 @@
 
         <!-- Suche nach Bestellnummer -->
         <form onsubmit="lookupOrderByCode(event)" class="flex items-stretch gap-2 w-full min-w-0">
-          <input type="text" id="lookupRefInput" placeholder="Bestellnummer eingeben (z. B. #LP-12345)" class="flex-1 min-w-0 w-full px-3.5 sm:px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 text-xs sm:text-sm placeholder:normal-case uppercase focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Bestell- oder Anfragenummer" />
+          <input type="text" id="lookupRefInput" placeholder="#LP-12345" class="flex-1 min-w-0 w-full px-3.5 sm:px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 text-xs sm:text-sm placeholder:normal-case uppercase focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Bestell- oder Anfragenummer" />
           <button type="submit" class="shrink-0 whitespace-nowrap px-4 sm:px-5 py-2.5 rounded-2xl bg-[#22211F] text-white text-xs font-medium hover:bg-[#3A3835] transition">
             Abrufen
           </button>
