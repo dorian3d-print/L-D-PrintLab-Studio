@@ -1583,11 +1583,11 @@
         let value;
         if (window.crypto?.getRandomValues) {
           window.crypto.getRandomValues(randomBytes);
-          value = randomBytes[0] % 100000;
+          value = 10000 + (randomBytes[0] % 90000);
         } else {
-          value = Math.floor(Math.random() * 100000);
+          value = 10000 + Math.floor(Math.random() * 90000);
         }
-        const candidate = "#LP-" + String(value).padStart(5, "0");
+        const candidate = "#LP-" + String(value);
         if (!usedRefs.has(candidate)) return candidate;
       }
       throw new Error("Es konnte gerade keine freie Anfragenummer erzeugt werden. Bitte erneut versuchen.");
@@ -3968,6 +3968,10 @@
       const statusOptions = isQuoteRequest ? ADMIN_LINK_STATUSES : ADMIN_CATALOG_STATUSES;
       const finalStatuses = statusOptions.includes(o.status) ? statusOptions : [o.status, ...statusOptions];
       const history = getOrderStatusHistory(o);
+      const orderQuantity = Number(o.qty ?? o.quantity ?? o.quantityOrdered);
+      const orderQuantityLabel = Number.isFinite(orderQuantity) && orderQuantity > 0
+        ? `${orderQuantity}x`
+        : "Nicht hinterlegt";
 
       return `
         <div class="bg-white rounded-3xl p-5 sm:p-6 border border-[#E2DFD7] space-y-4">
@@ -3979,10 +3983,10 @@
                 <span class="text-xs text-[#6E6A63]">• ${dateStr}</span>
               </div>
               <h4 class="font-display font-bold text-base text-[#22211F] mt-1.5">
-                ${isLink ? `<a href="${safeHttpUrl(o.modelUrl)}" target="_blank" rel="noopener noreferrer" class="underline break-all text-[#22211F]">${escapeHtml(o.modelUrl)} ↗</a>` : `${o.qty}x ${escapeHtml(o.productTitle)}`}
+                ${isLink ? `<a href="${safeHttpUrl(o.modelUrl)}" target="_blank" rel="noopener noreferrer" class="underline break-all text-[#22211F]">${escapeHtml(o.modelUrl)} ↗</a>` : escapeHtml(o.productTitle || "Bestellung")}
               </h4>
               <p class="text-xs text-[#6E6A63] mt-1">
-                Kunde: <strong class="text-[#22211F]">${escapeHtml(o.customerName)}</strong> (${escapeHtml(o.customerContact)}) • ${o.sizeName ? `Größe: <strong class="text-[#22211F]">${escapeHtml(o.sizeName)}</strong> • ` : ""}Farbe: <strong class="text-[#22211F]">${escapeHtml(o.filamentName)}</strong>
+                Stückzahl: <strong class="text-[#22211F]">${escapeHtml(orderQuantityLabel)}</strong> • Kunde: <strong class="text-[#22211F]">${escapeHtml(o.customerName)}</strong> (${escapeHtml(o.customerContact)}) • ${o.sizeName ? `Größe: <strong class="text-[#22211F]">${escapeHtml(o.sizeName)}</strong> • ` : ""}Farbe: <strong class="text-[#22211F]">${escapeHtml(o.filamentName)}</strong>
                 ${!isQuoteRequest ? ` • Summe: <strong class="text-[#22211F]">${formatPrice(o.totalPrice)}</strong>` : ""}
               </p>
               ${o.comment ? `<p class="text-xs text-[#22211F] bg-[#F7F6F2] px-3 py-2 rounded-xl mt-2 border border-[#E2DFD7]">Kommentar: ${escapeHtml(o.comment)}</p>` : ""}
