@@ -832,17 +832,17 @@
                   <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <button type="button" data-calc-factor="1.0" class="calc-stage-btn p-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 hover:border-[#57151E] text-left transition">
                       <span class="block text-xs font-bold text-[#22211F]">Reine Kosten</span>
-                      <span class="block text-[11px] text-[#6E6A63] mt-0.5">Filament, Strom, Verschleiß &amp; Arbeit</span>
+                      <span class="block text-[11px] text-[#6E6A63] mt-0.5">Filament, Strom &amp; Verschleiß</span>
                     </button>
 
                     <button type="button" data-calc-factor="1.5" class="calc-stage-btn p-3 rounded-2xl border-2 border-[#57151E] bg-[#EFECE6]/70 text-left transition">
                       <span class="block text-xs font-bold text-[#57151E]">1,5x Enge Freunde</span>
-                      <span class="block text-[11px] text-[#6E6A63] mt-0.5">Standard aktiv</span>
+                      <span class="block text-[11px] text-[#6E6A63] mt-0.5">Freundschaftspreis</span>
                     </button>
 
                     <button type="button" data-calc-factor="2.0" class="calc-stage-btn p-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 hover:border-[#57151E] text-left transition">
-                      <span class="block text-xs font-bold text-[#22211F]">2,0x Freundschaft</span>
-                      <span class="block text-[11px] text-[#6E6A63] mt-0.5">Freundschaftspreis</span>
+                      <span class="block text-xs font-bold text-[#22211F]">2,0x Bekannte</span>
+                      <span class="block text-[11px] text-[#6E6A63] mt-0.5">Normaler Preis</span>
                     </button>
 
                     <button type="button" data-calc-factor="2.5" class="calc-stage-btn p-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 hover:border-[#57151E] text-left transition">
@@ -5288,11 +5288,11 @@
       const f = Math.round(factor * 10) / 10;
       if (f === 1.0) return "Reine Kosten";
       if (f === 1.5) return "Enge Freunde";
-      if (f === 2.0) return "Freundschaft";
+      if (f === 2.0) return "Bekannte";
       if (f === 2.5) return "Extern";
       if (f < 1.5) return "Reine Kosten +";
       if (f < 2.0) return "Enge Freunde +";
-      if (f < 2.5) return "Freundschaft +";
+      if (f < 2.5) return "Bekannte +";
       return "Historischer Faktor";
     }
 
@@ -5447,14 +5447,18 @@
       const grams = calcGetPositiveOrZero(rawWeightStr);
       const hours = calcGetPositiveOrZero(rawHoursStr);
       const minutes = calcGetPositiveOrZero(rawMinutesStr);
-      const workMinutes = calcGetPositiveOrZero(rawLaborStr);
-
-      const hasPrintData = grams > 0 || hours > 0 || minutes > 0 || workMinutes > 0;
+      const enteredWorkMinutes = calcGetPositiveOrZero(rawLaborStr);
 
       const sliderEl = document.getElementById("calcMarginSlider");
       let factor = parseFloat(sliderEl.value);
       if (!Number.isFinite(factor)) factor = 1.5;
+      factor = Math.round(factor * 10) / 10;
       calcSyncStageUI(factor);
+
+      // Reine Kosten (1,0x) berücksichtigen grundsätzlich keine Arbeitszeit.
+      // Der eingegebene Wert bleibt im Feld erhalten, gilt aber nicht für die Kalkulation.
+      const workMinutes = factor === 1.0 ? 0 : enteredWorkMinutes;
+      const hasPrintData = grams > 0 || hours > 0 || minutes > 0 || workMinutes > 0;
 
       const calcKgRaw = document.getElementById("calcFilamentPriceKg").value;
       const wattsRaw = document.getElementById("calcAverageWatts").value;
@@ -5931,7 +5935,9 @@
 
         const recPriceStr = calcFormatEur(res.recommendedPrice || 0);
         const factorVal = Number(res.factor ?? inp.marginFactor ?? 1.5);
-        const stageLabel = res.stageName || calcGetStageName(factorVal);
+        const stageLabel = calcGetStageName(factorVal);
+        const effectiveWorkMinutes = factorVal === 1.0 ? 0 : (res.workMinutes || 0);
+        const effectiveWorkCost = factorVal === 1.0 ? 0 : (res.workCost || 0);
 
         const profitBadge = (res.hasProfitSplit && typeof res.netProfit === "number")
           ? `<span class="px-2 py-0.5 rounded-full bg-[#EFECE6] text-[#57151E] text-[10px] font-semibold">Gewinn: ${calcFormatEur(res.netProfit)}</span>`
@@ -5964,7 +5970,7 @@
             <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-[#22211F]">
               <span class="px-2 py-0.5 rounded-lg bg-white border border-[#E2DFD7]">${res.grams || 0} g</span>
               <span class="px-2 py-0.5 rounded-lg bg-white border border-[#E2DFD7]">${Math.floor(res.hours || 0)} Std ${Math.round(res.minutes || 0)} Min</span>
-              <span class="px-2 py-0.5 rounded-lg bg-white border border-[#E2DFD7]">${res.workMinutes || 0} Min Arbeit</span>
+              <span class="px-2 py-0.5 rounded-lg bg-white border border-[#E2DFD7]">${effectiveWorkMinutes} Min Arbeit</span>
               <span class="px-2 py-0.5 rounded-lg bg-white border border-[#E2DFD7] font-semibold text-[#57151E]">${calcFormatFactor(factorVal)} (${escapeHtml(stageLabel)})</span>
             </div>
 
@@ -5984,7 +5990,7 @@
                   <div class="flex justify-between"><span>Verschleiß (${calcFormatEur(res.wearPerHour || 0.2)}/Std):</span><strong class="text-[#22211F]">${calcFormatEur(res.wearCost || 0)}</strong></div>
                   <div class="flex justify-between border-t border-[#F0EEE9] pt-1"><span>Selbstkosten Basis:</span><strong class="text-[#22211F]">${calcFormatEur(res.baseCost || 0)}</strong></div>
                   <div class="flex justify-between"><span>Basis × ${calcFormatFactor(factorVal)}:</span><strong class="text-[#57151E]">${calcFormatEur(res.basisWithFactor || 0)}</strong></div>
-                  <div class="flex justify-between"><span>Arbeitszeit (${res.workMinutes || 0} Min @ ${calcFormatEur(res.hourlyRate || 15)}/Std):</span><strong class="text-[#22211F]">${calcFormatEur(res.workCost || 0)}</strong></div>
+                  <div class="flex justify-between"><span>Arbeitszeit (${effectiveWorkMinutes} Min @ ${calcFormatEur(res.hourlyRate || 15)}/Std):</span><strong class="text-[#22211F]">${calcFormatEur(effectiveWorkCost)}</strong></div>
                   <div class="flex justify-between border-t border-[#F0EEE9] pt-1"><span>Exakt → Empfohlen (auf 0,50 €):</span><strong class="text-[#22211F]">${calcFormatEur(res.rawSellPrice || 0)} → ${recPriceStr}</strong></div>
                   ${res.hasProfitSplit ? `
                     <div class="font-semibold text-[#22211F] pt-1.5 border-t border-[#E2DFD7]">Gewinn &amp; Konto-Aufteilung:</div>
