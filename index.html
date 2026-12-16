@@ -213,6 +213,26 @@
         </button>
       </div>
 
+      <!-- Ansichtsoptionen für den Gesamtkatalog -->
+      <div id="catalogViewControls" class="hidden bg-white rounded-2xl border border-[#E2DFD7] p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold text-[#6E6A63]">Ansicht</span>
+          <div class="inline-flex rounded-full bg-[#F7F6F2] border border-[#E2DFD7] p-1 gap-1" role="group" aria-label="Katalogansicht">
+            <button type="button" id="catalogGridViewBtn" onclick="setCatalogDisplayMode('grid')" aria-pressed="true" class="px-3 py-2 rounded-full bg-[#22211F] text-white text-xs font-semibold transition">
+              <span aria-hidden="true">▦</span> Kacheln
+            </button>
+            <button type="button" id="catalogListViewBtn" onclick="setCatalogDisplayMode('list')" aria-pressed="false" class="px-3 py-2 rounded-full text-[#6E6A63] text-xs font-semibold transition hover:bg-white">
+              <span aria-hidden="true">☷</span> A–Z-Liste
+            </button>
+          </div>
+        </div>
+        <label id="catalogListSearchWrap" class="hidden relative w-full sm:max-w-xs">
+          <span class="sr-only">Modelle in der alphabetischen Liste suchen</span>
+          <input id="catalogListSearch" type="search" autocomplete="off" oninput="setCatalogListSearch(this.value)" placeholder="Modellname suchen …" class="w-full px-4 py-2.5 pl-10 rounded-full border border-[#E2DFD7] bg-[#F7F6F2]/70 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+          <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8C7765]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+        </label>
+      </div>
+
       <!-- Ladezustand -->
       <div id="catalogLoader" role="status" aria-live="polite" class="text-center py-16 text-sm text-[#6E6A63]">
         Katalog wird geladen …
@@ -1618,6 +1638,8 @@
     if (!Array.isArray(localSavedRefs)) localSavedRefs = [];
 
     let activeCategory = "ALL";
+    let catalogDisplayMode = "grid";
+    let catalogListSearchQuery = "";
     let activeOrderProduct = null;
     let selectedModalFilamentId = "";
     let selectedModalSizeIndex = 0;
@@ -2783,7 +2805,34 @@
 
     window.setCategoryFilter = function(cat) {
       activeCategory = cat;
+      if (cat !== "ALL") {
+        catalogDisplayMode = "grid";
+        catalogListSearchQuery = "";
+        const searchInput = document.getElementById("catalogListSearch");
+        if (searchInput) searchInput.value = "";
+      }
       renderCategoryPills();
+      renderCatalog();
+    };
+
+    window.setCatalogDisplayMode = function(mode) {
+      catalogDisplayMode = mode === "list" ? "list" : "grid";
+      const searchWrap = document.getElementById("catalogListSearchWrap");
+      const gridBtn = document.getElementById("catalogGridViewBtn");
+      const listBtn = document.getElementById("catalogListViewBtn");
+      if (searchWrap) searchWrap.classList.toggle("hidden", catalogDisplayMode !== "list");
+      if (gridBtn && listBtn) {
+        const gridActive = catalogDisplayMode === "grid";
+        gridBtn.setAttribute("aria-pressed", String(gridActive));
+        listBtn.setAttribute("aria-pressed", String(!gridActive));
+        gridBtn.className = `px-3 py-2 rounded-full text-xs font-semibold transition ${gridActive ? "bg-[#22211F] text-white" : "text-[#6E6A63] hover:bg-white"}`;
+        listBtn.className = `px-3 py-2 rounded-full text-xs font-semibold transition ${!gridActive ? "bg-[#22211F] text-white" : "text-[#6E6A63] hover:bg-white"}`;
+      }
+      renderCatalog();
+    };
+
+    window.setCatalogListSearch = function(value) {
+      catalogListSearchQuery = String(value || "").trim().toLocaleLowerCase("de-DE");
       renderCatalog();
     };
 
@@ -2868,17 +2917,62 @@
     function renderCatalog() {
       const grid = document.getElementById("productGrid");
       const emptyState = document.getElementById("emptyCatalogState");
-      const filtered = activeCategory === "ALL"
-        ? products
+      const viewControls = document.getElementById("catalogViewControls");
+      const isAllModels = activeCategory === "ALL";
+      if (viewControls) viewControls.classList.toggle("hidden", !isAllModels);
+
+      let filtered = isAllModels
+        ? [...products]
         : products.filter(p => p.category === activeCategory);
 
+      if (isAllModels && catalogDisplayMode === "list") {
+        const collator = new Intl.Collator("de", { sensitivity: "base", numeric: true });
+        filtered.sort((a, b) => collator.compare(String(a.title || ""), String(b.title || "")));
+        if (catalogListSearchQuery) {
+          filtered = filtered.filter(p => String(p.title || "").toLocaleLowerCase("de-DE").includes(catalogListSearchQuery));
+        }
+        grid.className = "flex flex-col gap-2";
+      } else {
+        grid.className = "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6";
+      }
+
       if (filtered.length === 0) {
-        grid.innerHTML = "";
-        emptyState.classList.remove("hidden");
+        const noSearchMatches = isAllModels && catalogDisplayMode === "list" && catalogListSearchQuery && products.length;
+        grid.innerHTML = noSearchMatches
+          ? `<div class="rounded-2xl border border-dashed border-[#D6D1C7] bg-white px-5 py-8 text-center text-sm text-[#6E6A63]">Keine passenden Modelle gefunden. Passe deinen Suchbegriff an oder lösche die Suche.</div>`
+          : "";
+        emptyState.classList.toggle("hidden", Boolean(noSearchMatches));
         return;
       }
 
       emptyState.classList.add("hidden");
+
+      if (isAllModels && catalogDisplayMode === "list") {
+        grid.innerHTML = filtered.map(p => {
+          const hasColors = getOrderedAvailableFilamentsForProduct(p).length > 0;
+          const sizes = getProductSizes(p);
+          const availableColors = getOrderedAvailableFilamentsForProduct(p);
+          const hasPriceRange = sizes.length > 1 || (availableColors.length > 1 &&
+            Math.max(...availableColors.map(f => getFilamentSurchargeForProduct(p, f))) >
+            Math.min(...availableColors.map(f => getFilamentSurchargeForProduct(p, f))));
+          const priceText = `${hasPriceRange ? "ab " : ""}${formatPrice(getProductStartingPrice(p))}`;
+          return `
+            <button type="button" onclick="openOrderModal('${String(p.id).replace(/'/g, "\\'")}')" ${hasColors ? "" : "disabled"}
+              class="w-full flex items-center justify-between gap-3 text-left px-4 py-3.5 sm:px-5 rounded-2xl bg-white border border-[#E2DFD7] hover:border-[#8C7765] hover:bg-[#FDFCF9] transition group ${hasColors ? "" : "opacity-60 cursor-not-allowed"}">
+              <span class="min-w-0 flex-1">
+                <span class="block font-semibold text-sm sm:text-base text-[#22211F] truncate">${escapeHtml(p.title || "Unbenanntes Modell")}</span>
+                <span class="block text-xs text-[#8C7765] mt-0.5">${escapeHtml(p.category || "Modell")}${hasColors ? "" : " · Derzeit nicht verfügbar"}</span>
+              </span>
+              <span class="shrink-0 flex items-center gap-2">
+                <span class="text-sm font-semibold text-[#22211F]">${priceText}</span>
+                <svg class="w-4 h-4 text-[#8C7765] group-hover:text-[#57151E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+              </span>
+            </button>
+          `;
+        }).join("");
+        return;
+      }
+
       grid.innerHTML = filtered.map(p => {
         const availableColors = getOrderedAvailableFilamentsForProduct(p);
         const hasColors = availableColors.length > 0;
@@ -2913,7 +3007,7 @@
               </div>
 
               <div>
-                <button type="button" onclick="openOrderModal('${p.id}')" ${hasColors ? "" : "disabled"}
+                <button type="button" onclick="openOrderModal('${String(p.id).replace(/'/g, "\\'")}')" ${hasColors ? "" : "disabled"}
                   class="w-full py-3 px-4 rounded-full font-medium text-sm transition ${
                     hasColors
                       ? "bg-[#22211F] hover:bg-[#3A3835] text-white"
@@ -5484,15 +5578,16 @@
       const rawSellPrice = (baseCost * factor) + workCost;
 
       const recommendedPrice = rawSellPrice > 0
-        ? Math.ceil((rawSellPrice - 1e-9) * 2) / 2
+        ? (factor === 1.0 ? rawSellPrice : Math.ceil((rawSellPrice - 1e-9) * 2) / 2)
         : 0;
 
       document.getElementById("calcEmptyStateCard").classList.toggle("hidden", hasPrintData);
       document.getElementById("calcResultCard").classList.toggle("hidden", !hasPrintData);
 
       document.getElementById("calcRecommendedPriceDisplay").textContent = calcFormatEur(recommendedPrice);
-      document.getElementById("calcRoundingNoteDisplay").textContent =
-        `Rechnerisch exakt: ${calcFormatEur(rawSellPrice)} · auf 0,50 € aufgerundet`;
+      document.getElementById("calcRoundingNoteDisplay").textContent = factor === 1.0
+        ? "Exakter Betrag · keine Aufrundung bei reinen Kosten"
+        : `Rechnerisch exakt: ${calcFormatEur(rawSellPrice)} · auf 0,50 € aufgerundet`;
 
       document.getElementById("calcBreakdownFilament").textContent = calcFormatEur(calcFilCost);
       document.getElementById("calcBreakdownElectricity").textContent = calcFormatEur(elecCost);
