@@ -825,45 +825,44 @@
                       <span class="w-6 h-6 rounded-full bg-[#EFECE6] text-[#57151E] text-xs font-bold inline-flex items-center justify-center">2</span>
                       <span>Preisstufe &amp; Marge</span>
                     </h4>
-                    <span id="calcStageCurrentReadout" class="px-3 py-1 rounded-full bg-[#EFECE6] text-[#57151E] text-xs font-semibold">2,0x Freundschaftspreis</span>
+                    <span id="calcStageCurrentReadout" class="px-3 py-1 rounded-full bg-[#EFECE6] text-[#57151E] text-xs font-semibold">1,5x Enge Freunde</span>
                   </div>
 
-                  <!-- 4 Auswahl-Buttons -->
+                  <!-- Vier Preisstufen: reine Kosten, enge Freunde, Freundschaft, extern -->
                   <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    <button type="button" data-calc-factor="1.5" class="calc-stage-btn p-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 hover:border-[#57151E] text-left transition">
-                      <span class="block text-xs font-bold text-[#22211F]">1,5x Enge Freunde</span>
-                      <span class="block text-[11px] text-[#6E6A63] mt-0.5">Kleiner Aufschlag</span>
+                    <button type="button" data-calc-factor="1.0" class="calc-stage-btn p-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 hover:border-[#57151E] text-left transition">
+                      <span class="block text-xs font-bold text-[#22211F]">Reine Kosten</span>
+                      <span class="block text-[11px] text-[#6E6A63] mt-0.5">Filament, Strom, Verschleiß &amp; Arbeit</span>
                     </button>
 
-                    <button type="button" data-calc-factor="2.0" class="calc-stage-btn p-3 rounded-2xl border-2 border-[#57151E] bg-[#EFECE6]/70 text-left transition">
-                      <span class="block text-xs font-bold text-[#57151E]">2,0x Freundschaft</span>
+                    <button type="button" data-calc-factor="1.5" class="calc-stage-btn p-3 rounded-2xl border-2 border-[#57151E] bg-[#EFECE6]/70 text-left transition">
+                      <span class="block text-xs font-bold text-[#57151E]">1,5x Enge Freunde</span>
                       <span class="block text-[11px] text-[#6E6A63] mt-0.5">Standard aktiv</span>
                     </button>
 
-                    <button type="button" data-calc-factor="2.5" class="calc-stage-btn p-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 hover:border-[#57151E] text-left transition">
-                      <span class="block text-xs font-bold text-[#22211F]">2,5x Bekannte</span>
-                      <span class="block text-[11px] text-[#6E6A63] mt-0.5">Moderater Aufschlag</span>
+                    <button type="button" data-calc-factor="2.0" class="calc-stage-btn p-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 hover:border-[#57151E] text-left transition">
+                      <span class="block text-xs font-bold text-[#22211F]">2,0x Freundschaft</span>
+                      <span class="block text-[11px] text-[#6E6A63] mt-0.5">Freundschaftspreis</span>
                     </button>
 
-                    <button type="button" data-calc-factor="3.0" class="calc-stage-btn p-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 hover:border-[#57151E] text-left transition">
-                      <span class="block text-xs font-bold text-[#22211F]">3,0x Extern</span>
-                      <span class="block text-[11px] text-[#6E6A63] mt-0.5">Regulärer Verkauf</span>
+                    <button type="button" data-calc-factor="2.5" class="calc-stage-btn p-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 hover:border-[#57151E] text-left transition">
+                      <span class="block text-xs font-bold text-[#22211F]">2,5x Extern</span>
+                      <span class="block text-[11px] text-[#6E6A63] mt-0.5">Höchste Preisstufe</span>
                     </button>
                   </div>
 
-                  <!-- Schieberegler 1,5 bis 3,5 in 0,1er-Schritten -->
+                  <!-- Schieberegler 1,0 bis 2,5 in 0,1er-Schritten -->
                   <div class="space-y-1 pt-1">
                     <div class="flex items-center justify-between text-xs text-[#6E6A63]">
                       <span>Faktor fein anpassen</span>
-                      <strong id="calcSliderValueLabel" class="text-[#57151E] font-semibold">2,0x Freundschaftspreis</strong>
+                      <strong id="calcSliderValueLabel" class="text-[#57151E] font-semibold">1,5x Enge Freunde</strong>
                     </div>
-                    <input type="range" id="calcMarginSlider" min="1.5" max="3.5" step="0.1" value="2.0" aria-label="Multiplikator Schieberegler" class="studio-slider" />
+                    <input type="range" id="calcMarginSlider" min="1.0" max="2.5" step="0.1" value="1.5" aria-label="Multiplikator Schieberegler" class="studio-slider" />
                     <div class="flex justify-between text-[11px] font-semibold text-[#9A948C]">
+                      <span>1,0x</span>
                       <span>1,5x</span>
                       <span>2,0x</span>
                       <span>2,5x</span>
-                      <span>3,0x</span>
-                      <span>3,5x</span>
                     </div>
                   </div>
                 </div>
@@ -5282,19 +5281,19 @@
     }
 
     function calcFormatFactor(num) {
-      return (Number.isFinite(num) ? num : 2.0).toFixed(1).replace(".", ",") + "x";
+      return (Number.isFinite(num) ? num : 1.5).toFixed(1).replace(".", ",") + "x";
     }
 
     function calcGetStageName(factor) {
       const f = Math.round(factor * 10) / 10;
+      if (f === 1.0) return "Reine Kosten";
       if (f === 1.5) return "Enge Freunde";
-      if (f === 2.0) return "Freundschaftspreis";
-      if (f === 2.5) return "Bekannte";
-      if (f === 3.0) return "Extern";
+      if (f === 2.0) return "Freundschaft";
+      if (f === 2.5) return "Extern";
+      if (f < 1.5) return "Reine Kosten +";
       if (f < 2.0) return "Enge Freunde +";
-      if (f < 2.5) return "Freundschaftspreis +";
-      if (f < 3.0) return "Bekannte +";
-      return "Extern +";
+      if (f < 2.5) return "Freundschaft +";
+      return "Historischer Faktor";
     }
 
     function calcGetLocalDateTimeIso(dateObj) {
@@ -5454,7 +5453,7 @@
 
       const sliderEl = document.getElementById("calcMarginSlider");
       let factor = parseFloat(sliderEl.value);
-      if (!Number.isFinite(factor)) factor = 2.0;
+      if (!Number.isFinite(factor)) factor = 1.5;
       calcSyncStageUI(factor);
 
       const calcKgRaw = document.getElementById("calcFilamentPriceKg").value;
@@ -5793,7 +5792,7 @@
       document.getElementById("calcPrintTimeHours").value = inp.printTimeHours ?? (res.hours ? String(res.hours) : "");
       document.getElementById("calcPrintTimeMinutes").value = inp.printTimeMinutes ?? (res.minutes ? String(res.minutes) : "");
       document.getElementById("calcLaborMinutes").value = inp.laborMinutes ?? (res.workMinutes ? String(res.workMinutes) : "");
-      document.getElementById("calcMarginSlider").value = String(inp.marginFactor ?? res.factor ?? 2.0);
+      document.getElementById("calcMarginSlider").value = String(Math.min(2.5, Math.max(1.0, Number(inp.marginFactor ?? res.factor ?? 1.5))));
 
       document.getElementById("calcFilamentPriceKg").value = inp.calcFilamentPriceKg ?? "20,00";
       document.getElementById("calcAverageWatts").value = inp.averageWatts ?? "110";
@@ -5931,7 +5930,7 @@
           : (item.updatedAt ? new Date(item.updatedAt).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : "");
 
         const recPriceStr = calcFormatEur(res.recommendedPrice || 0);
-        const factorVal = Number(res.factor || inp.marginFactor || 2.0);
+        const factorVal = Number(res.factor ?? inp.marginFactor ?? 1.5);
         const stageLabel = res.stageName || calcGetStageName(factorVal);
 
         const profitBadge = (res.hasProfitSplit && typeof res.netProfit === "number")
@@ -6104,7 +6103,7 @@
         document.getElementById("calcPrintTimeHours").value = "";
         document.getElementById("calcPrintTimeMinutes").value = "";
         document.getElementById("calcLaborMinutes").value = "";
-        document.getElementById("calcMarginSlider").value = "2.0";
+        document.getElementById("calcMarginSlider").value = "1.5";
         document.getElementById("calcActualFilamentKg").value = "";
         document.getElementById("calcPaidAmountInput").value = "";
         document.getElementById("calcCustomerNameInput").value = "";
