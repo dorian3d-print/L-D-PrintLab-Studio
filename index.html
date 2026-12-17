@@ -1281,6 +1281,11 @@
           <strong id="modalPrice" class="text-[#22211F] font-display text-base">0,00 €</strong>
         </div>
         <div>
+          <label for="orderQty" class="block text-xs font-semibold text-[#22211F] mb-1">Stückzahl *</label>
+          <input type="number" id="orderQty" min="1" max="25" value="1" oninput="handleOrderQuantityChange(this.value)" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm" aria-label="Bestellmenge" />
+        </div>
+
+        <div>
           <div class="flex items-center justify-between gap-2 mb-2">
             <label class="block text-xs font-semibold text-[#22211F]">Wunschfarben auswählen *</label>
             <button type="button" onclick="openFilamentGuideModal()" class="inline-flex items-center gap-1 text-[11px] font-medium text-[#57151E] hover:underline shrink-0">
@@ -1290,30 +1295,23 @@
               <span>Material- &amp; Farb-Guide</span>
             </button>
           </div>
-          <div id="modalColorModeSection" class="mb-2">
-            <label for="orderColorMode" class="block text-[11px] font-medium text-[#6E6A63] mb-1">Wie sollen die Farben verwendet werden?</label>
-            <select id="orderColorMode" onchange="setOrderColorMode(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E2DFD7] bg-[#F7F6F2]/70 text-xs text-[#22211F]">
-              <option value="split">Unterschiedliche Farben für einzelne Exemplare</option>
-              <option value="multi">Mehrfarbendruck – mehrere Farben pro Exemplar</option>
-            </select>
+          <div id="modalColorModeSection" class="flex items-center gap-2 mb-2">
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-[#22211F] cursor-pointer">
+              <input type="checkbox" id="orderMultiColor" onchange="setOrderMultiColor(this.checked)" class="w-4 h-4 rounded border-[#C9C3B8] accent-[#57151E]" />
+              <span>Mehrfarbig?</span>
+            </label>
+            <button type="button" onclick="toggleMulticolorInfo()" aria-label="Erklärung zum Mehrfarbdruck" aria-expanded="false" class="w-5 h-5 rounded-full border border-[#C9C3B8] text-[#6E6A63] text-[11px] font-semibold inline-flex items-center justify-center">i</button>
           </div>
-          <p id="modalColorHelp" class="text-[11px] text-[#6E6A63] mb-2">Lege fest, wie viele Exemplare in jeder Farbe gedruckt werden sollen.</p>
-          <div id="modalColorOptions" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          <div id="multicolorInfo" class="hidden mb-2 p-3 rounded-xl border border-[#E2DFD7] bg-[#F7F6F2] text-[11px] leading-relaxed text-[#6E6A63]" role="note">
+            Beim Mehrfarbdruck werden mehrere ausgewählte Farben gemeinsam auf jedem einzelnen Modell verwendet. Dafür wird nur der höchste Farb-Aufpreis berechnet.
+          </div>
+          <p id="modalColorHelp" class="text-[11px] text-[#6E6A63] mb-2">Wähle die Farben aus. Die Stückzahl wird automatisch auf die ausgewählten Farben verteilt.</p>
+          <div id="modalColorOptions" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div id="orderQtyWrap" class="hidden">
-            <label class="block text-xs font-semibold text-[#22211F] mb-1">Stückzahl</label>
-            <input type="number" id="orderQty" min="1" max="25" value="1" oninput="updateOrderTotal()" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm" aria-label="Bestellmenge" />
-          </div>
-          <div id="orderQtySummaryWrap">
-            <label class="block text-xs font-semibold text-[#22211F] mb-1">Gesamtmenge</label>
-            <div id="orderQtySummary" class="px-3.5 py-2.5 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7] text-sm text-[#22211F]">1 Stück</div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-[#22211F] mb-1">Gesamtpreis</label>
-            <div id="orderTotalDisplay" class="px-3.5 py-2.5 rounded-2xl bg-[#EFECE6] font-display font-bold text-[#22211F] text-sm">0,00 €</div>
-          </div>
+        <div>
+          <label class="block text-xs font-semibold text-[#22211F] mb-1">Gesamtpreis</label>
+          <div id="orderTotalDisplay" class="px-3.5 py-2.5 rounded-2xl bg-[#EFECE6] font-display font-bold text-[#22211F] text-sm">0,00 €</div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1411,7 +1409,7 @@
               </tr>
               <tr>
                 <td class="py-2.5 px-3 sm:px-4 font-semibold text-[#22211F] align-top whitespace-nowrap">PETG</td>
-                <td class="py-2.5 px-3 sm:px-4 align-top">Zäher, schlagfester, wasserfest und wärmebeständiger (bis ca. 70 °C)</td>
+                <td class="py-2.5 px-3 sm:px-4 align-top">Zäher, schlagfester und wärmebeständiger (bis ca. 70 °C)</td>
                 <td class="py-2.5 px-3 sm:px-4 align-top text-[#22211F]">Deko, Wohnung, Küche, Bad, mechanische Halter</td>
               </tr>
               <tr>
@@ -1655,7 +1653,6 @@
     let activeOrderProduct = null;
     let selectedModalFilamentIds = [];
     let modalColorMode = "split";
-    let modalColorQuantities = {};
     let selectedModalSizeIndex = 0;
     let uploadedImagesList = [];
     let lastSelectedPresetName = "";
@@ -3039,41 +3036,61 @@
     // =====================================================================
     // BESTELL-MODAL ("MÖCHTE ICH HABEN")
     // =====================================================================
+    function getModalOrderQuantity() {
+      const value = Number.parseInt(document.getElementById("orderQty")?.value || "", 10);
+      return Number.isInteger(value) ? value : 0;
+    }
+
+    function getModalColorDistribution(availableColors) {
+      const selectedColors = selectedModalFilamentIds
+        .map(id => availableColors.find(f => f.id === id))
+        .filter(Boolean);
+      const qty = getModalOrderQuantity();
+      if (modalColorMode === "multi") {
+        return selectedColors.map(f => ({ filament: f, qty }));
+      }
+      const remainingFirstQty = Math.max(0, qty - Math.max(0, selectedColors.length - 1));
+      return selectedColors.map((f, index) => ({
+        filament: f,
+        qty: index === 0 ? remainingFirstQty : 1
+      }));
+    }
+
     function renderOrderModalColorOptions(availableColors) {
       const box = document.getElementById("modalColorOptions");
       if (!box) return;
-      if (modalColorMode === "split") {
-        box.innerHTML = availableColors.map(f => {
-          const qty = Math.max(0, Math.min(25, Number.parseInt(modalColorQuantities[f.id] || "0", 10) || 0));
-          const extraTag = formatSurchargeTag(getFilamentSurchargeForProduct(activeOrderProduct, f));
-          return `
-            <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl border ${qty > 0 ? "border-[#22211F] bg-[#F7F6F2]" : "border-[#E2DFD7] bg-white"}">
-              <span class="flex items-center gap-2.5 min-w-0 text-xs font-medium text-[#22211F]">
-                <span class="w-[18px] h-[18px] rounded-full border border-black/20 shadow-sm shrink-0" style="${getFilamentSwatchStyle(f)}"></span>
-                <span class="leading-snug">${escapeHtml(f.name)} <span class="text-[#6E6A63] font-normal">(${escapeHtml(f.material)})</span>${extraTag ? `<span class="block text-[10px] text-[#57151E] font-semibold">${escapeHtml(extraTag)}</span>` : ""}</span>
-              </span>
-              <label class="flex items-center gap-1.5 shrink-0 text-[10px] text-[#6E6A63]">Stück
-                <input type="number" min="0" max="25" step="1" value="${qty}" data-modal-color-qty="${escapeHtml(String(f.id))}" oninput="setModalColorQuantity('${String(f.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'")}', this.value)" class="w-14 px-2 py-2 rounded-lg border border-[#E2DFD7] bg-white text-xs text-center text-[#22211F]" aria-label="Stückzahl ${escapeHtml(f.name)}" />
-              </label>
-            </div>
-          `;
-        }).join("");
-      } else {
-        box.innerHTML = availableColors.map(f => {
-          const isSelected = selectedModalFilamentIds.includes(f.id);
-          const extraTag = formatSurchargeTag(getFilamentSurchargeForProduct(activeOrderProduct, f));
-          return `
-            <label class="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl border text-left text-xs font-medium transition cursor-pointer ${isSelected ? "border-[#22211F] bg-[#F7F6F2] text-[#22211F]" : "border-[#E2DFD7] bg-white text-[#6E6A63] hover:border-[#57151E]"}">
-              <span class="flex items-center gap-2.5 min-w-0">
-                <input type="checkbox" ${isSelected ? "checked" : ""} onchange="toggleModalFilament('${String(f.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'")}', this.checked)" class="w-4 h-4 rounded border-[#C9C3B8] accent-[#57151E] shrink-0" />
-                <span class="w-[18px] h-[18px] rounded-full border border-black/20 shadow-sm shrink-0" style="${getFilamentSwatchStyle(f)}"></span>
-                <span class="leading-snug">${escapeHtml(f.name)} (${escapeHtml(f.material)})</span>
-              </span>
-              ${extraTag ? `<span class="shrink-0 px-2 py-0.5 rounded-full bg-[#EFECE6] text-[#57151E] text-[11px] font-semibold">${escapeHtml(extraTag)}</span>` : ""}
-            </label>
-          `;
-        }).join("");
+      const help = document.getElementById("modalColorHelp");
+      if (help) {
+        help.textContent = modalColorMode === "multi"
+          ? "Alle ausgewählten Farben werden gemeinsam auf jedes Modell gedruckt. Es zählt nur der höchste Farb-Aufpreis."
+          : "Wähle bis zu so viele Farben aus, wie du Stück bestellst. Die erste Farbe erhält automatisch die übrige Stückzahl.";
       }
+      const qty = getModalOrderQuantity();
+      const distribution = getModalColorDistribution(availableColors);
+      const quantityById = new Map(distribution.map(item => [item.filament.id, item.qty]));
+      const selectionLimitReached = selectedModalFilamentIds.length >= qty;
+
+      box.innerHTML = availableColors.map(f => {
+        const isSelected = selectedModalFilamentIds.includes(f.id);
+        const colorQty = quantityById.get(f.id) || 0;
+        const extraTag = formatSurchargeTag(getFilamentSurchargeForProduct(activeOrderProduct, f));
+        const disabled = !isSelected && (qty < 1 || selectionLimitReached);
+        const safeId = String(f.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+        return `
+          <button type="button" onclick="toggleModalFilament('${safeId}')" aria-pressed="${isSelected ? "true" : "false"}" ${disabled ? "disabled" : ""}
+            class="min-w-0 flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border text-center transition ${
+              isSelected
+                ? "border-[#22211F] bg-[#F7F6F2] text-[#22211F] shadow-sm"
+                : (disabled ? "border-[#E2DFD7] bg-[#F7F6F2]/60 text-[#B5AFA5] opacity-60 cursor-not-allowed" : "border-[#E2DFD7] bg-white text-[#6E6A63] hover:border-[#57151E]")
+            }">
+            <span class="w-9 h-9 rounded-full border border-black/20 shadow-sm shrink-0" style="${getFilamentSwatchStyle(f)}"></span>
+            <span class="w-full text-[11px] leading-snug font-semibold break-words">${escapeHtml(f.name)}</span>
+            <span class="text-[10px] text-[#6E6A63]">${escapeHtml(f.material)}</span>
+            ${isSelected ? `<span class="text-[10px] font-bold text-[#57151E]">${modalColorMode === "multi" ? `${qty}× je Modell` : `${colorQty}×`}</span>` : ""}
+            ${extraTag ? `<span class="text-[10px] font-semibold text-[#57151E]">${escapeHtml(extraTag)}</span>` : ""}
+          </button>
+        `;
+      }).join("");
     }
 
     function renderOrderModalSizeOptions() {
@@ -3098,52 +3115,42 @@
       updateOrderTotal();
     };
 
-    window.setOrderColorMode = function(mode) {
-      const previousMode = modalColorMode;
-      const nextMode = mode === "multi" ? "multi" : "split";
-      const availableColors = getOrderedAvailableFilamentsForProduct(activeOrderProduct);
-      if (previousMode === "split" && nextMode === "multi") {
-        const distributedIds = availableColors
-          .filter(f => Number(modalColorQuantities[f.id] || 0) > 0)
-          .map(f => f.id);
-        selectedModalFilamentIds = distributedIds.length ? distributedIds : availableColors.slice(0, 1).map(f => f.id);
-      } else if (previousMode === "multi" && nextMode === "split") {
-        selectedModalFilamentIds.forEach(id => {
-          if (!(Number(modalColorQuantities[id]) > 0)) modalColorQuantities[id] = 1;
-        });
-        if (!Object.values(modalColorQuantities).some(value => Number(value) > 0)) {
-          const firstId = availableColors[0]?.id;
-          if (firstId) modalColorQuantities[firstId] = 1;
+    window.setOrderMultiColor = function(checked) {
+      modalColorMode = checked ? "multi" : "split";
+      renderOrderModalColorOptions(getOrderedAvailableFilamentsForProduct(activeOrderProduct));
+      updateOrderTotal();
+    };
+
+    window.toggleMulticolorInfo = function() {
+      const info = document.getElementById("multicolorInfo");
+      const button = document.querySelector('[aria-label="Erklärung zum Mehrfarbdruck"]');
+      if (!info) return;
+      const willOpen = info.classList.contains("hidden");
+      info.classList.toggle("hidden", !willOpen);
+      if (button) button.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    };
+
+    window.handleOrderQuantityChange = function(value) {
+      const qty = Number.parseInt(value || "", 10);
+      if (Number.isInteger(qty) && qty > 0) {
+        if (selectedModalFilamentIds.length > qty) {
+          selectedModalFilamentIds = selectedModalFilamentIds.slice(0, qty);
         }
       }
-      modalColorMode = nextMode;
-      if (modalColorMode === "multi" && selectedModalFilamentIds.length === 0) {
-        selectedModalFilamentIds = availableColors.slice(0, 1).map(f => f.id);
-      }
-      if (modalColorMode === "split" && !Object.values(modalColorQuantities).some(value => Number(value) > 0)) {
-        const firstId = availableColors[0]?.id;
-        if (firstId) modalColorQuantities[firstId] = 1;
-      }
-      document.getElementById("orderQtyWrap")?.classList.toggle("hidden", modalColorMode !== "multi");
-      document.getElementById("orderQtySummaryWrap")?.classList.toggle("hidden", modalColorMode === "multi");
-      document.getElementById("modalColorHelp").textContent = modalColorMode === "multi"
-        ? "Wähle alle Farben aus, die bei jedem Exemplar gemeinsam verwendet werden sollen. Es zählt nur der höchste Farb-Aufpreis."
-        : "Lege fest, wie viele Exemplare in jeder Farbe gedruckt werden sollen.";
-      renderOrderModalColorOptions(availableColors);
+      renderOrderModalColorOptions(getOrderedAvailableFilamentsForProduct(activeOrderProduct));
       updateOrderTotal();
     };
 
-    window.setModalColorQuantity = function(filamentId, value) {
-      const parsed = Number.parseInt(value || "0", 10);
-      modalColorQuantities[filamentId] = Number.isFinite(parsed) ? Math.max(0, Math.min(25, parsed)) : 0;
-      updateOrderTotal();
-    };
-
-    window.toggleModalFilament = function(filamentId, checked) {
-      if (checked) {
-        if (!selectedModalFilamentIds.includes(filamentId)) selectedModalFilamentIds.push(filamentId);
-      } else {
+    window.toggleModalFilament = function(filamentId) {
+      const qty = getModalOrderQuantity();
+      if (selectedModalFilamentIds.includes(filamentId)) {
         selectedModalFilamentIds = selectedModalFilamentIds.filter(id => id !== filamentId);
+      } else {
+        if (qty < 1 || selectedModalFilamentIds.length >= qty) {
+          showToast("Du kannst höchstens so viele unterschiedliche Farben auswählen, wie du Stück bestellst.");
+          return;
+        }
+        selectedModalFilamentIds.push(filamentId);
       }
       renderOrderModalColorOptions(getOrderedAvailableFilamentsForProduct(activeOrderProduct));
       updateOrderTotal();
@@ -3158,16 +3165,15 @@
 
       selectedModalFilamentIds = [availableColors[0].id];
       modalColorMode = "split";
-      modalColorQuantities = { [availableColors[0].id]: 1 };
       selectedModalSizeIndex = 0;
 
       document.getElementById("modalCategory").textContent = activeOrderProduct.category;
       document.getElementById("modalTitle").textContent = activeOrderProduct.title;
       document.getElementById("modalDesc").textContent = activeOrderProduct.description || "";
       document.getElementById("orderQty").value = 1;
-      document.getElementById("orderColorMode").value = "split";
-      document.getElementById("orderQtyWrap")?.classList.add("hidden");
-      document.getElementById("orderQtySummaryWrap")?.classList.remove("hidden");
+      document.getElementById("orderMultiColor").checked = false;
+      document.getElementById("multicolorInfo")?.classList.add("hidden");
+      document.querySelector('[aria-label="Erklärung zum Mehrfarbdruck"]')?.setAttribute("aria-expanded", "false");
       document.getElementById("modalColorModeSection")?.classList.toggle("hidden", availableColors.length <= 1);
 
       const imgs = getProductImages(activeOrderProduct);
@@ -3186,41 +3192,38 @@
       const availableColors = getOrderedAvailableFilamentsForProduct(activeOrderProduct);
       const chosenSize = getProductSizes(activeOrderProduct)[selectedModalSizeIndex] || getProductSizes(activeOrderProduct)[0];
       const basePrice = Number(chosenSize?.price ?? activeOrderProduct.price ?? 0);
-      let qty = 0;
+      const qty = getModalOrderQuantity();
+      const qtyError = !Number.isInteger(qty) || qty < 1 || qty > 25;
       let total = 0;
       let unitLabel = "0,00 €";
+      const selectedColors = selectedModalFilamentIds
+        .map(id => availableColors.find(f => f.id === id))
+        .filter(Boolean);
 
-      if (modalColorMode === "multi") {
-        const selectedColors = availableColors.filter(f => selectedModalFilamentIds.includes(f.id));
-        qty = Number.parseInt(document.getElementById("orderQty").value || "1", 10);
-        if (!Number.isInteger(qty) || qty < 1) qty = 1;
-        const highestSurcharge = selectedColors.length
-          ? Math.max(...selectedColors.map(f => getFilamentSurchargeForProduct(activeOrderProduct, f)))
-          : 0;
-        const unitPrice = Math.max(0, basePrice + highestSurcharge);
-        total = unitPrice * qty;
-        unitLabel = formatPrice(unitPrice);
-      } else {
-        const quantities = availableColors.map(f => ({
-          filament: f,
-          qty: Math.max(0, Number.parseInt(modalColorQuantities[f.id] || "0", 10) || 0)
-        })).filter(item => item.qty > 0);
-        qty = quantities.reduce((sum, item) => sum + item.qty, 0);
-        total = quantities.reduce((sum, item) => sum + getProductUnitPriceWithFilament(activeOrderProduct, item.filament, chosenSize) * item.qty, 0);
-        unitLabel = quantities.length === 1
-          ? formatPrice(getProductUnitPriceWithFilament(activeOrderProduct, quantities[0].filament, chosenSize))
-          : (quantities.length > 1 ? "Je nach Farbe" : "0,00 €");
+      if (!qtyError && selectedColors.length > 0) {
+        if (modalColorMode === "multi") {
+          const highestSurcharge = Math.max(...selectedColors.map(f => getFilamentSurchargeForProduct(activeOrderProduct, f)));
+          const unitPrice = Math.max(0, basePrice + highestSurcharge);
+          total = unitPrice * qty;
+          unitLabel = formatPrice(unitPrice);
+        } else {
+          const distribution = getModalColorDistribution(availableColors);
+          total = distribution.reduce((sum, item) =>
+            sum + getProductUnitPriceWithFilament(activeOrderProduct, item.filament, chosenSize) * item.qty, 0);
+          unitLabel = selectedColors.length === 1
+            ? formatPrice(getProductUnitPriceWithFilament(activeOrderProduct, selectedColors[0], chosenSize))
+            : "Je nach Farbe";
+        }
       }
 
       const modeHelp = document.getElementById("modalUnitPriceLabel");
       if (modeHelp) modeHelp.textContent = modalColorMode === "multi" ? "Stückpreis (höchster Farb-Aufpreis):" : "Stückpreis (inkl. Wunschfilament):";
       document.getElementById("modalPrice").textContent = unitLabel;
-      document.getElementById("orderQtySummary").textContent = `${qty} ${qty === 1 ? "Stück" : "Stück"}`;
       document.getElementById("orderTotalDisplay").textContent = formatPrice(total);
-      const qtyError = qty > 25 || qty < 1;
-      document.getElementById("orderQtySummary").classList.toggle("text-red-700", qtyError);
       const submitBtn = document.getElementById("confirmOrderBtn");
-      if (submitBtn && !isSubmittingCatalogOrder) submitBtn.disabled = qtyError || (modalColorMode === "multi" && selectedModalFilamentIds.length === 0);
+      if (submitBtn && !isSubmittingCatalogOrder) {
+        submitBtn.disabled = qtyError || selectedColors.length === 0 || selectedColors.length > qty;
+      }
     };
 
     window.closeOrderModal = function() {
@@ -3244,21 +3247,28 @@
       let total = 0;
       let surcharge = 0;
 
+      const chosenColors = selectedModalFilamentIds
+        .map(id => availableColors.find(f => f.id === id))
+        .filter(Boolean);
+      qty = Number.parseInt(qtyInput?.value || "", 10);
+      if (!Number.isInteger(qty) || qty < 1 || qty > 25) {
+        showToast("Bitte eine Stückzahl zwischen 1 und 25 angeben.");
+        qtyInput?.focus();
+        return;
+      }
+      if (chosenColors.length === 0) {
+        showToast("Bitte wähle mindestens eine Druckfarbe aus.");
+        return;
+      }
+      if (chosenColors.length > qty) {
+        showToast("Die Anzahl ausgewählter Farben darf die Stückzahl nicht überschreiten.");
+        return;
+      }
+
       if (modalColorMode === "multi") {
-        const chosenColors = availableColors.filter(f => selectedModalFilamentIds.includes(f.id));
-        qty = Number.parseInt(qtyInput?.value || "1", 10);
-        if (chosenColors.length === 0) {
-          showToast("Bitte wähle mindestens eine Druckfarbe aus.");
-          return;
-        }
-        if (!Number.isInteger(qty) || qty < 1 || qty > 25) {
-          showToast("Bitte eine Stückzahl zwischen 1 und 25 angeben.");
-          qtyInput?.focus();
-          return;
-        }
         surcharge = Math.max(...chosenColors.map(f => getFilamentSurchargeForProduct(activeOrderProduct, f)));
-        const unitPrice = Math.max(0, Number(chosenSize?.price ?? activeOrderProduct.price ?? 0) + surcharge);
-        total = unitPrice * qty;
+        const multiColorUnitPrice = Math.max(0, Number(chosenSize?.price ?? activeOrderProduct.price ?? 0) + surcharge);
+        total = multiColorUnitPrice * qty;
         colorSelections = chosenColors.map(f => ({
           filamentId: f.id,
           name: f.name,
@@ -3269,10 +3279,8 @@
           hex2: isDualColorFilament(f) ? f.hex2 : null
         }));
       } else {
-        colorSelections = availableColors.map(f => ({
-          filament: f,
-          qty: Math.max(0, Number.parseInt(modalColorQuantities[f.id] || "0", 10) || 0)
-        })).filter(item => item.qty > 0).map(item => ({
+        const distribution = getModalColorDistribution(availableColors);
+        colorSelections = distribution.map(item => ({
           filamentId: item.filament.id,
           name: item.filament.name,
           material: item.filament.material,
@@ -3281,15 +3289,8 @@
           hex: item.filament.hex || null,
           hex2: isDualColorFilament(item.filament) ? item.filament.hex2 : null
         }));
-        qty = colorSelections.reduce((sum, item) => sum + item.qty, 0);
-        if (!Number.isInteger(qty) || qty < 1 || qty > 25) {
-          showToast("Bitte verteile mindestens 1 und höchstens 25 Exemplare auf die verfügbaren Farben.");
-          return;
-        }
-        total = colorSelections.reduce((sum, item) => {
-          const filament = availableColors.find(f => f.id === item.filamentId);
-          return sum + getProductUnitPriceWithFilament(activeOrderProduct, filament, chosenSize) * item.qty;
-        }, 0);
+        total = distribution.reduce((sum, item) =>
+          sum + getProductUnitPriceWithFilament(activeOrderProduct, item.filament, chosenSize) * item.qty, 0);
         surcharge = colorSelections.length === 1 ? colorSelections[0].surcharge : null;
       }
 
@@ -3319,7 +3320,7 @@
       const now = Date.now();
       const selectedNames = colorSelections.map(item => `${item.name} (${item.material})`);
       const filamentName = modalColorMode === "multi"
-        ? `${selectedNames.join(" + ")} (Mehrfarbendruck)`
+        ? `${selectedNames.join(" + ")} (Mehrfarbendruck je Exemplar)`
         : colorSelections.map(item => `${item.qty}x ${item.name} (${item.material})`).join(", ");
       const firstSelection = colorSelections[0];
 
@@ -4200,9 +4201,9 @@
     // --- Admin: Bestellungen & Link-Anfragen ---
     const ADMIN_LINK_STATUSES = [
       "Neu eingegangen",
-      "In Druckwarteschlange",
       "Umsetzung wird geprüft",
       "Angebot liegt vor",
+      "In Druckwarteschlange",
       "In Druck",
       "Abholbereit / Fertig",
       "Nicht umsetzbar"
