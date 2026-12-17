@@ -1303,7 +1303,7 @@
             <button type="button" onclick="toggleMulticolorInfo()" aria-label="Erklärung zum Mehrfarbdruck" aria-expanded="false" class="w-5 h-5 rounded-full border border-[#C9C3B8] text-[#6E6A63] text-[11px] font-semibold inline-flex items-center justify-center">i</button>
           </div>
           <div id="multicolorInfo" class="hidden mb-2 p-3 rounded-xl border border-[#E2DFD7] bg-[#F7F6F2] text-[11px] leading-relaxed text-[#6E6A63]" role="note">
-            Beim Mehrfarbdruck werden mehrere ausgewählte Farben gemeinsam auf jedem einzelnen Modell verwendet. Dafür wird nur der höchste Farb-Aufpreis berechnet.
+            Beim Mehrfarbdruck werden mehrere Farben in einem einzigen Modell verwendet. So können verschiedene Bereiche oder Details des Modells unterschiedliche Farben haben.
           </div>
           <p id="modalColorHelp" class="text-[11px] text-[#6E6A63] mb-2">Wähle die Farben aus. Die Stückzahl wird automatisch auf die ausgewählten Farben verteilt.</p>
           <div id="modalColorOptions" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
@@ -3062,32 +3062,33 @@
       const help = document.getElementById("modalColorHelp");
       if (help) {
         help.textContent = modalColorMode === "multi"
-          ? "Alle ausgewählten Farben werden gemeinsam auf jedes Modell gedruckt. Es zählt nur der höchste Farb-Aufpreis."
+          ? "Beim Mehrfarbdruck werden mehrere Farben in einem einzigen Modell verwendet. So können verschiedene Bereiche oder Details unterschiedliche Farben haben."
           : "Wähle bis zu so viele Farben aus, wie du Stück bestellst. Die erste Farbe erhält automatisch die übrige Stückzahl.";
       }
       const qty = getModalOrderQuantity();
       const distribution = getModalColorDistribution(availableColors);
       const quantityById = new Map(distribution.map(item => [item.filament.id, item.qty]));
-      const selectionLimitReached = selectedModalFilamentIds.length >= qty;
-
       box.innerHTML = availableColors.map(f => {
         const isSelected = selectedModalFilamentIds.includes(f.id);
         const colorQty = quantityById.get(f.id) || 0;
         const extraTag = formatSurchargeTag(getFilamentSurchargeForProduct(activeOrderProduct, f));
-        const disabled = !isSelected && (qty < 1 || selectionLimitReached);
+        const disabled = !isSelected && qty < 1;
         const safeId = String(f.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
         return `
           <button type="button" onclick="toggleModalFilament('${safeId}')" aria-pressed="${isSelected ? "true" : "false"}" ${disabled ? "disabled" : ""}
-            class="min-w-0 flex flex-col items-center justify-center gap-1.5 p-3 rounded-2xl border text-center transition ${
+            class="min-w-0 flex flex-row items-center gap-2.5 p-2 rounded-xl border text-left transition ${
               isSelected
                 ? "border-[#22211F] bg-[#F7F6F2] text-[#22211F] shadow-sm"
                 : (disabled ? "border-[#E2DFD7] bg-[#F7F6F2]/60 text-[#B5AFA5] opacity-60 cursor-not-allowed" : "border-[#E2DFD7] bg-white text-[#6E6A63] hover:border-[#57151E]")
             }">
-            <span class="w-9 h-9 rounded-full border border-black/20 shadow-sm shrink-0" style="${getFilamentSwatchStyle(f)}"></span>
-            <span class="w-full text-[11px] leading-snug font-semibold break-words">${escapeHtml(f.name)}</span>
-            <span class="text-[10px] text-[#6E6A63]">${escapeHtml(f.material)}</span>
-            ${isSelected ? `<span class="text-[10px] font-bold text-[#57151E]">${modalColorMode === "multi" ? `${qty}× je Modell` : `${colorQty}×`}</span>` : ""}
-            ${extraTag ? `<span class="text-[10px] font-semibold text-[#57151E]">${escapeHtml(extraTag)}</span>` : ""}
+            <span class="relative w-10 h-10 rounded-full border border-black/20 shadow-sm shrink-0 inline-flex items-center justify-center" style="${getFilamentSwatchStyle(f)}">
+              ${isSelected ? `<span class="text-[10px] font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">${modalColorMode === "multi" ? "1×" : `${colorQty}×`}</span>` : ""}
+            </span>
+            <span class="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <span class="text-[11px] leading-tight font-semibold break-words">${escapeHtml(f.name)}</span>
+              <span class="text-[10px] leading-tight text-[#6E6A63]">${escapeHtml(f.material)}</span>
+            </span>
+            ${extraTag ? `<span class="text-[10px] leading-tight font-semibold text-[#57151E] shrink-0">${escapeHtml(extraTag)}</span>` : ""}
           </button>
         `;
       }).join("");
@@ -3117,6 +3118,12 @@
 
     window.setOrderMultiColor = function(checked) {
       modalColorMode = checked ? "multi" : "split";
+      if (!checked) {
+        const qty = getModalOrderQuantity();
+        if (selectedModalFilamentIds.length > qty) {
+          selectedModalFilamentIds = selectedModalFilamentIds.slice(0, qty);
+        }
+      }
       renderOrderModalColorOptions(getOrderedAvailableFilamentsForProduct(activeOrderProduct));
       updateOrderTotal();
     };
@@ -3132,7 +3139,7 @@
 
     window.handleOrderQuantityChange = function(value) {
       const qty = Number.parseInt(value || "", 10);
-      if (Number.isInteger(qty) && qty > 0) {
+      if (Number.isInteger(qty) && qty > 0 && modalColorMode !== "multi") {
         if (selectedModalFilamentIds.length > qty) {
           selectedModalFilamentIds = selectedModalFilamentIds.slice(0, qty);
         }
@@ -3143,12 +3150,12 @@
 
     window.toggleModalFilament = function(filamentId) {
       const qty = getModalOrderQuantity();
+      if (qty < 1) return;
       if (selectedModalFilamentIds.includes(filamentId)) {
         selectedModalFilamentIds = selectedModalFilamentIds.filter(id => id !== filamentId);
       } else {
-        if (qty < 1 || selectedModalFilamentIds.length >= qty) {
-          showToast("Du kannst höchstens so viele unterschiedliche Farben auswählen, wie du Stück bestellst.");
-          return;
+        if (modalColorMode !== "multi" && selectedModalFilamentIds.length >= qty) {
+          selectedModalFilamentIds.shift();
         }
         selectedModalFilamentIds.push(filamentId);
       }
