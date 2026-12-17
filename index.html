@@ -343,16 +343,25 @@
               </button>
             </div>
 
-            <!-- Klickbare Auswahl nur für aktuell vorrätige Filamente + "Nach Absprache" (ohne Freitextfeld) -->
+            <div class="flex items-center gap-2 mb-2">
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-[#22211F] cursor-pointer">
+                <input type="checkbox" id="customMultiColor" onchange="setCustomMultiColor(this.checked)" class="w-4 h-4 rounded border-[#C9C3B8] accent-[#57151E]" />
+                <span>Mehrfarbig?</span>
+              </label>
+              <span class="text-[11px] text-[#6E6A63]">Alle gewählten Farben auf jedem Modell</span>
+            </div>
+            <div id="customMulticolorHelp" class="hidden mb-2 p-3 rounded-xl border border-[#E2DFD7] bg-[#F7F6F2] text-[11px] leading-relaxed text-[#6E6A63]" role="note">
+              Beim Mehrfarbdruck werden mehrere Farben in einem einzigen Modell verwendet. So können verschiedene Bereiche oder Details unterschiedliche Farben haben.
+            </div>
+            <p id="customColorHelp" class="text-[11px] text-[#6E6A63] mb-2">Verteile die bestellte Stückzahl auf die gewünschten Farben.</p>
             <div id="customInStockChips" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-            <p class="text-[11px] text-[#6E6A63]">Sonderwünsche (z. B. Mehrfarbdruck oder Kombinationen) kannst du einfach unten im Kommentarfeld angeben.</p>
           </div>
 
           <!-- 3. Stückzahl & Kontaktdaten -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label for="customQty" class="block text-xs font-semibold text-[#22211F] mb-1.5">Stückzahl</label>
-              <input type="number" id="customQty" min="1" max="50" value="1" oninput="updateCustomEmailTemplate()" class="w-full px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+              <input type="number" id="customQty" min="1" max="50" value="1" oninput="handleCustomQuantityChange(this.value)" class="w-full px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
             </div>
             <div>
               <label for="customCustomerName" class="block text-xs font-semibold text-[#22211F] mb-1.5">Dein Name *</label>
@@ -1276,9 +1285,11 @@
           <label class="block text-xs font-semibold text-[#22211F] mb-2">Größe wählen *</label>
           <div id="modalSizeOptions" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
         </div>
-        <div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7] text-xs sm:text-sm">
-          <span id="modalUnitPriceLabel" class="text-[#6E6A63]">Stückpreis (inkl. Wunschfilament):</span>
-          <strong id="modalPrice" class="text-[#22211F] font-display text-base">0,00 €</strong>
+        <div id="modalPriceDisplay" class="space-y-2 text-xs sm:text-sm">
+          <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7]">
+            <span class="text-[#6E6A63]">Stückpreis inklusive Wunschfilament</span>
+            <strong class="text-[#22211F] font-display text-base">0,00 €</strong>
+          </div>
         </div>
         <div>
           <label for="orderQty" class="block text-xs font-semibold text-[#22211F] mb-1">Stückzahl *</label>
@@ -1652,6 +1663,7 @@
     let catalogListSearchQuery = "";
     let activeOrderProduct = null;
     let selectedModalFilamentIds = [];
+    let modalFilamentQuantities = {};
     let modalColorMode = "split";
     let selectedModalSizeIndex = 0;
     let uploadedImagesList = [];
@@ -3049,49 +3061,96 @@
       if (modalColorMode === "multi") {
         return selectedColors.map(f => ({ filament: f, qty }));
       }
-      const remainingFirstQty = Math.max(0, qty - Math.max(0, selectedColors.length - 1));
-      return selectedColors.map((f, index) => ({
+      return selectedColors.map(f => ({
         filament: f,
-        qty: index === 0 ? remainingFirstQty : 1
-      }));
+        qty: Math.max(0, Number(modalFilamentQuantities[f.id]) || 0)
+      })).filter(item => item.qty > 0);
+    }
+
+    function getModalAllocatedQuantity() {
+      return getModalColorDistribution(getOrderedAvailableFilamentsForProduct(activeOrderProduct))
+        .reduce((sum, item) => sum + item.qty, 0);
+    }
+
+    function normalizeModalColorQuantities() {
+      const qty = getModalOrderQuantity();
+      if (!Number.isInteger(qty) || qty < 1) return;
+      selectedModalFilamentIds = selectedModalFilamentIds.slice(0, qty);
+      modalFilamentQuantities = {};
+      if (!selectedModalFilamentIds.length) return;
+      selectedModalFilamentIds.forEach(id => { modalFilamentQuantities[id] = 1; });
+      modalFilamentQuantities[selectedModalFilamentIds[0]] = qty - selectedModalFilamentIds.length + 1;
     }
 
     function renderOrderModalColorOptions(availableColors) {
       const box = document.getElementById("modalColorOptions");
       if (!box) return;
       const help = document.getElementById("modalColorHelp");
-      if (help) {
-        help.textContent = modalColorMode === "multi"
-          ? "Beim Mehrfarbdruck werden mehrere Farben in einem einzigen Modell verwendet. So können verschiedene Bereiche oder Details unterschiedliche Farben haben."
-          : "Wähle bis zu so viele Farben aus, wie du Stück bestellst. Die erste Farbe erhält automatisch die übrige Stückzahl.";
-      }
       const qty = getModalOrderQuantity();
       const distribution = getModalColorDistribution(availableColors);
       const quantityById = new Map(distribution.map(item => [item.filament.id, item.qty]));
+      const allocated = modalColorMode === "multi" ? qty : distribution.reduce((sum, item) => sum + item.qty, 0);
+      if (help) {
+        help.textContent = modalColorMode === "multi"
+          ? "Jede ausgewählte Farbe wird auf jedem einzelnen Modell verwendet. Die Bestellmenge begrenzt die Farbauswahl nicht."
+          : `Verteile ${qty} Stück auf die Farben. Aktuell zugeteilt: ${allocated} von ${qty}.`;
+      }
       box.innerHTML = availableColors.map(f => {
         const isSelected = selectedModalFilamentIds.includes(f.id);
         const colorQty = quantityById.get(f.id) || 0;
         const extraTag = formatSurchargeTag(getFilamentSurchargeForProduct(activeOrderProduct, f));
-        const disabled = !isSelected && qty < 1;
+        const disabled = qty < 1;
         const safeId = String(f.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
         return `
-          <button type="button" onclick="toggleModalFilament('${safeId}')" aria-pressed="${isSelected ? "true" : "false"}" ${disabled ? "disabled" : ""}
-            class="min-w-0 flex flex-row items-center gap-2.5 p-2 rounded-xl border text-left transition ${
-              isSelected
-                ? "border-[#22211F] bg-[#F7F6F2] text-[#22211F] shadow-sm"
-                : (disabled ? "border-[#E2DFD7] bg-[#F7F6F2]/60 text-[#B5AFA5] opacity-60 cursor-not-allowed" : "border-[#E2DFD7] bg-white text-[#6E6A63] hover:border-[#57151E]")
-            }">
-            <span class="relative w-10 h-10 rounded-full border border-black/20 shadow-sm shrink-0 inline-flex items-center justify-center" style="${getFilamentSwatchStyle(f)}">
-              ${isSelected ? `<span class="text-[10px] font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">${modalColorMode === "multi" ? "1×" : `${colorQty}×`}</span>` : ""}
-            </span>
-            <span class="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span class="text-[11px] leading-tight font-semibold break-words">${escapeHtml(f.name)}</span>
-              <span class="text-[10px] leading-tight text-[#6E6A63]">${escapeHtml(f.material)}</span>
-            </span>
-            ${extraTag ? `<span class="text-[10px] leading-tight font-semibold text-[#57151E] shrink-0">${escapeHtml(extraTag)}</span>` : ""}
-          </button>
+          <div class="min-w-0 flex items-center gap-2 p-2 rounded-xl border transition ${isSelected ? "border-[#22211F] bg-[#F7F6F2] shadow-sm" : "border-[#E2DFD7] bg-white"} ${disabled ? "opacity-60" : ""}">
+            <button type="button" onclick="toggleModalFilament('${safeId}')" aria-pressed="${isSelected ? "true" : "false"}" ${disabled ? "disabled" : ""}
+              class="min-w-0 flex-1 flex items-center gap-2 text-left">
+              <span class="relative w-10 h-10 rounded-full border border-black/20 shadow-sm shrink-0 inline-flex items-center justify-center" style="${getFilamentSwatchStyle(f)}">
+                ${isSelected ? `<span class="text-[10px] font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">${modalColorMode === "multi" ? "1×" : `${colorQty}×`}</span>` : ""}
+              </span>
+              <span class="min-w-0 flex-1 flex flex-col justify-center">
+                <span class="text-[11px] leading-tight font-semibold break-words text-[#22211F]">${escapeHtml(f.name)}</span>
+                <span class="text-[10px] leading-tight text-[#6E6A63] mt-0.5">${escapeHtml(f.material)}</span>
+              </span>
+              ${extraTag ? `<span class="text-[10px] leading-tight font-semibold text-[#57151E] shrink-0">${escapeHtml(extraTag)}</span>` : ""}
+            </button>
+            ${isSelected && modalColorMode !== "multi" ? `
+              <span class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="adjustModalFilamentQuantity('${safeId}', -1)" aria-label="${escapeHtml(f.name)} ein Stück weniger" class="w-7 h-7 rounded-full border border-[#D6D1C7] bg-white text-[#22211F] font-semibold disabled:opacity-30" ${colorQty <= 1 ? "disabled" : ""}>−</button>
+                <span class="w-4 text-center text-xs font-semibold tabular-nums">${colorQty}</span>
+                <button type="button" onclick="adjustModalFilamentQuantity('${safeId}', 1)" aria-label="${escapeHtml(f.name)} ein Stück mehr" class="w-7 h-7 rounded-full border border-[#D6D1C7] bg-white text-[#22211F] font-semibold">+</button>
+              </span>` : ""}
+          </div>
         `;
       }).join("");
+    }
+
+    function renderModalPriceGroups(selectedColors, distribution, qty, chosenSize) {
+      const box = document.getElementById("modalPriceDisplay");
+      if (!box) return;
+      if (!selectedColors.length) {
+        box.innerHTML = `<div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7]"><span class="text-[#6E6A63]">Stückpreis inklusive Wunschfilament</span><strong class="text-[#22211F] font-display text-base">0,00 €</strong></div>`;
+        return;
+      }
+      if (modalColorMode === "multi") {
+        const highestSurcharge = Math.max(...selectedColors.map(f => getFilamentSurchargeForProduct(activeOrderProduct, f)));
+        const unitPrice = Math.max(0, Number(chosenSize?.price ?? activeOrderProduct.price ?? 0) + highestSurcharge);
+        box.innerHTML = `<div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7]"><span class="text-[#6E6A63]">${qty} × Stückpreis inklusive Wunschfilament</span><strong class="text-[#22211F] font-display text-base">${formatPrice(unitPrice)}</strong></div>`;
+        return;
+      }
+      const groups = new Map();
+      distribution.forEach(item => {
+        const unitPrice = getProductUnitPriceWithFilament(activeOrderProduct, item.filament, chosenSize);
+        const key = unitPrice.toFixed(2);
+        const group = groups.get(key) || { unitPrice, qty: 0 };
+        group.qty += item.qty;
+        groups.set(key, group);
+      });
+      box.innerHTML = [...groups.values()].map(group => `
+        <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7]">
+          <span class="text-[#6E6A63]">${group.qty} × Stückpreis inklusive Wunschfilament</span>
+          <strong class="text-[#22211F] font-display text-base">${formatPrice(group.unitPrice)}</strong>
+        </div>`).join("");
     }
 
     function renderOrderModalSizeOptions() {
@@ -3118,12 +3177,8 @@
 
     window.setOrderMultiColor = function(checked) {
       modalColorMode = checked ? "multi" : "split";
-      if (!checked) {
-        const qty = getModalOrderQuantity();
-        if (selectedModalFilamentIds.length > qty) {
-          selectedModalFilamentIds = selectedModalFilamentIds.slice(0, qty);
-        }
-      }
+      selectedModalFilamentIds = [];
+      modalFilamentQuantities = {};
       renderOrderModalColorOptions(getOrderedAvailableFilamentsForProduct(activeOrderProduct));
       updateOrderTotal();
     };
@@ -3139,11 +3194,7 @@
 
     window.handleOrderQuantityChange = function(value) {
       const qty = Number.parseInt(value || "", 10);
-      if (Number.isInteger(qty) && qty > 0 && modalColorMode !== "multi") {
-        if (selectedModalFilamentIds.length > qty) {
-          selectedModalFilamentIds = selectedModalFilamentIds.slice(0, qty);
-        }
-      }
+      if (Number.isInteger(qty) && qty > 0 && modalColorMode !== "multi") normalizeModalColorQuantities();
       renderOrderModalColorOptions(getOrderedAvailableFilamentsForProduct(activeOrderProduct));
       updateOrderTotal();
     };
@@ -3151,13 +3202,50 @@
     window.toggleModalFilament = function(filamentId) {
       const qty = getModalOrderQuantity();
       if (qty < 1) return;
-      if (selectedModalFilamentIds.includes(filamentId)) {
+      if (modalColorMode === "multi") {
+        selectedModalFilamentIds = selectedModalFilamentIds.includes(filamentId)
+          ? selectedModalFilamentIds.filter(id => id !== filamentId)
+          : [...selectedModalFilamentIds, filamentId];
+      } else if (selectedModalFilamentIds.includes(filamentId)) {
+        const removedQty = Number(modalFilamentQuantities[filamentId]) || 0;
         selectedModalFilamentIds = selectedModalFilamentIds.filter(id => id !== filamentId);
+        delete modalFilamentQuantities[filamentId];
+        if (selectedModalFilamentIds.length) {
+          modalFilamentQuantities[selectedModalFilamentIds[0]] = (Number(modalFilamentQuantities[selectedModalFilamentIds[0]]) || 0) + removedQty;
+        }
       } else {
-        if (modalColorMode !== "multi" && selectedModalFilamentIds.length >= qty) {
-          selectedModalFilamentIds.shift();
+        const allocated = selectedModalFilamentIds.reduce((sum, id) => sum + (Number(modalFilamentQuantities[id]) || 0), 0);
+        if (!selectedModalFilamentIds.length) {
+          selectedModalFilamentIds.push(filamentId);
+          modalFilamentQuantities[filamentId] = qty;
+        } else {
+        const donor = selectedModalFilamentIds.find(id => (Number(modalFilamentQuantities[id]) || 0) > 1);
+        if (donor) {
+          modalFilamentQuantities[donor] -= 1;
+        } else if (allocated >= qty && selectedModalFilamentIds.length) {
+          const oldest = selectedModalFilamentIds.shift();
+          delete modalFilamentQuantities[oldest];
         }
         selectedModalFilamentIds.push(filamentId);
+        modalFilamentQuantities[filamentId] = (Number(modalFilamentQuantities[filamentId]) || 0) + 1;
+        }
+      }
+      renderOrderModalColorOptions(getOrderedAvailableFilamentsForProduct(activeOrderProduct));
+      updateOrderTotal();
+    };
+
+    window.adjustModalFilamentQuantity = function(filamentId, delta) {
+      if (modalColorMode === "multi" || !selectedModalFilamentIds.includes(filamentId)) return;
+      const current = Number(modalFilamentQuantities[filamentId]) || 0;
+      const qty = getModalOrderQuantity();
+      if (delta > 0) {
+        const donor = selectedModalFilamentIds.find(id => id !== filamentId && (Number(modalFilamentQuantities[id]) || 0) > 1);
+        const allocated = selectedModalFilamentIds.reduce((sum, id) => sum + (Number(modalFilamentQuantities[id]) || 0), 0);
+        if (donor) modalFilamentQuantities[donor] -= 1;
+        else if (allocated >= qty) return;
+        modalFilamentQuantities[filamentId] = current + 1;
+      } else if (delta < 0 && current > 1) {
+        modalFilamentQuantities[filamentId] = current - 1;
       }
       renderOrderModalColorOptions(getOrderedAvailableFilamentsForProduct(activeOrderProduct));
       updateOrderTotal();
@@ -3171,6 +3259,7 @@
       if (availableColors.length === 0) return;
 
       selectedModalFilamentIds = [availableColors[0].id];
+      modalFilamentQuantities = { [availableColors[0].id]: 1 };
       modalColorMode = "split";
       selectedModalSizeIndex = 0;
 
@@ -3202,34 +3291,28 @@
       const qty = getModalOrderQuantity();
       const qtyError = !Number.isInteger(qty) || qty < 1 || qty > 25;
       let total = 0;
-      let unitLabel = "0,00 €";
       const selectedColors = selectedModalFilamentIds
         .map(id => availableColors.find(f => f.id === id))
         .filter(Boolean);
+      const distribution = getModalColorDistribution(availableColors);
+      const allocated = modalColorMode === "multi" ? qty : distribution.reduce((sum, item) => sum + item.qty, 0);
+      const allocationComplete = modalColorMode === "multi" || allocated === qty;
 
       if (!qtyError && selectedColors.length > 0) {
         if (modalColorMode === "multi") {
           const highestSurcharge = Math.max(...selectedColors.map(f => getFilamentSurchargeForProduct(activeOrderProduct, f)));
-          const unitPrice = Math.max(0, basePrice + highestSurcharge);
-          total = unitPrice * qty;
-          unitLabel = formatPrice(unitPrice);
+          total = Math.max(0, basePrice + highestSurcharge) * qty;
         } else {
-          const distribution = getModalColorDistribution(availableColors);
           total = distribution.reduce((sum, item) =>
             sum + getProductUnitPriceWithFilament(activeOrderProduct, item.filament, chosenSize) * item.qty, 0);
-          unitLabel = selectedColors.length === 1
-            ? formatPrice(getProductUnitPriceWithFilament(activeOrderProduct, selectedColors[0], chosenSize))
-            : "Je nach Farbe";
         }
       }
 
-      const modeHelp = document.getElementById("modalUnitPriceLabel");
-      if (modeHelp) modeHelp.textContent = modalColorMode === "multi" ? "Stückpreis (höchster Farb-Aufpreis):" : "Stückpreis (inkl. Wunschfilament):";
-      document.getElementById("modalPrice").textContent = unitLabel;
+      renderModalPriceGroups(selectedColors, distribution, qty, chosenSize);
       document.getElementById("orderTotalDisplay").textContent = formatPrice(total);
       const submitBtn = document.getElementById("confirmOrderBtn");
       if (submitBtn && !isSubmittingCatalogOrder) {
-        submitBtn.disabled = qtyError || selectedColors.length === 0 || selectedColors.length > qty;
+        submitBtn.disabled = qtyError || selectedColors.length === 0 || !allocationComplete;
       }
     };
 
@@ -3267,8 +3350,8 @@
         showToast("Bitte wähle mindestens eine Druckfarbe aus.");
         return;
       }
-      if (chosenColors.length > qty) {
-        showToast("Die Anzahl ausgewählter Farben darf die Stückzahl nicht überschreiten.");
+      if (modalColorMode !== "multi" && getModalAllocatedQuantity() !== qty) {
+        showToast("Bitte verteile die gesamte Stückzahl auf die ausgewählten Farben.");
         return;
       }
 
@@ -3398,8 +3481,49 @@
     // =====================================================================
     // WUNSCHMODELL PER LINK ODER EIGENER 3D-DATEI (PER E-MAIL)
     // =====================================================================
-    let selectedCustomFilamentId = "";
+    let selectedCustomFilamentIds = [];
+    let customFilamentQuantities = {};
+    let customColorMode = "split";
     let customRequestMode = "link";
+
+    function getCustomOrderQuantity() {
+      const value = Number.parseInt(document.getElementById("customQty")?.value || "", 10);
+      return Number.isInteger(value) ? value : 0;
+    }
+
+    function getCustomColorSelections() {
+      const qty = getCustomOrderQuantity();
+      const selected = selectedCustomFilamentIds
+        .map(id => filaments.find(f => f.id === id && f.inStock))
+        .filter(Boolean);
+      if (customColorMode === "multi") {
+        return selected.map(f => ({
+          filamentId: f.id, name: f.name, material: f.material, qty,
+          surcharge: Number(f.surcharge) || 0, hex: f.hex || null,
+          hex2: isDualColorFilament(f) ? f.hex2 : null
+        }));
+      }
+      return selected.map(f => ({
+        filamentId: f.id, name: f.name, material: f.material,
+        qty: Math.max(0, Number(customFilamentQuantities[f.id]) || 0),
+        surcharge: Number(f.surcharge) || 0, hex: f.hex || null,
+        hex2: isDualColorFilament(f) ? f.hex2 : null
+      })).filter(item => item.qty > 0);
+    }
+
+    function getCustomAllocatedQuantity() {
+      return getCustomColorSelections().reduce((sum, item) => sum + item.qty, 0);
+    }
+
+    function normalizeCustomColorQuantities() {
+      const qty = getCustomOrderQuantity();
+      if (!Number.isInteger(qty) || qty < 1) return;
+      selectedCustomFilamentIds = selectedCustomFilamentIds.slice(0, qty);
+      customFilamentQuantities = {};
+      if (!selectedCustomFilamentIds.length) return;
+      selectedCustomFilamentIds.forEach(id => { customFilamentQuantities[id] = 1; });
+      customFilamentQuantities[selectedCustomFilamentIds[0]] = qty - selectedCustomFilamentIds.length + 1;
+    }
 
     window.setCustomRequestMode = function(mode) {
       customRequestMode = mode === "file" ? "file" : "link";
@@ -3412,7 +3536,6 @@
           btnFile.classList.add("bg-[#22211F]", "text-white");
           btnFile.classList.remove("text-[#6E6A63]", "hover:bg-[#EFECE6]", "hover:text-[#22211F]");
           btnFile.setAttribute("aria-selected", "true");
-
           btnLink.classList.remove("bg-[#22211F]", "text-white");
           btnLink.classList.add("text-[#6E6A63]", "hover:bg-[#EFECE6]", "hover:text-[#22211F]");
           btnLink.setAttribute("aria-selected", "false");
@@ -3420,7 +3543,6 @@
           btnLink.classList.add("bg-[#22211F]", "text-white");
           btnLink.classList.remove("text-[#6E6A63]", "hover:bg-[#EFECE6]", "hover:text-[#22211F]");
           btnLink.setAttribute("aria-selected", "true");
-
           btnFile.classList.remove("bg-[#22211F]", "text-white");
           btnFile.classList.add("text-[#6E6A63]", "hover:bg-[#EFECE6]", "hover:text-[#22211F]");
           btnFile.setAttribute("aria-selected", "false");
@@ -3434,38 +3556,32 @@
       const urlInput = document.getElementById("customModelUrl");
       const linkSubmitWrap = document.getElementById("customLinkSubmitWrap");
       const emailSection = document.getElementById("customEmailTemplateSection");
-
       if (headerLink) headerLink.classList.toggle("hidden", isFileMode);
       if (headerFile) headerFile.classList.toggle("hidden", !isFileMode);
       if (platformLinks) platformLinks.classList.toggle("hidden", isFileMode);
       if (urlBlock) urlBlock.classList.toggle("hidden", isFileMode);
-      if (urlInput) {
-        urlInput.required = !isFileMode;
-        urlInput.disabled = isFileMode;
-      }
+      if (urlInput) { urlInput.required = !isFileMode; urlInput.disabled = isFileMode; }
       if (linkSubmitWrap) linkSubmitWrap.classList.toggle("hidden", isFileMode);
       if (emailSection) emailSection.classList.toggle("hidden", !isFileMode);
-
-      if (isFileMode) {
-        updateCustomEmailTemplate();
-      }
+      if (isFileMode) updateCustomEmailTemplate();
     };
 
     function buildCustomEmailTemplateData() {
-      const chosenFil = filaments.find(x => x.id === selectedCustomFilamentId) || null;
-      const filamentName = chosenFil ? `${chosenFil.name} (${chosenFil.material})` : "Nach Absprache";
-      const qty = Math.max(1, parseInt(document.getElementById("customQty")?.value || "1", 10));
+      const selections = getCustomColorSelections();
+      const qty = getCustomOrderQuantity();
+      const colorText = customColorMode === "multi"
+        ? (selections.length ? `${selections.map(item => `${item.name} (${item.material})`).join(" + ")} (Mehrfarbendruck je Exemplar)` : "Nach Absprache")
+        : (selections.length ? selections.map(item => `${item.qty}x ${item.name} (${item.material})`).join(", ") : "Nach Absprache");
       const customerName = (document.getElementById("customCustomerName")?.value || "").trim();
       const customerContact = (document.getElementById("customCustomerContact")?.value || "").trim();
       const comment = (document.getElementById("customNotes")?.value || "").trim();
-
       const subject = `3D-Druck Anfrage – Eigene 3D-Datei (${STUDIO_CONFIG.shopName})`;
       const body = [
         `Hallo Dorian,`,
         ``,
         `ich möchte gerne eine eigene 3D-Datei (.stl / .step) bei ${STUDIO_CONFIG.shopName} anfragen (die Datei hängt dieser E-Mail an):`,
         ``,
-        `• Wunschfarbe / Material: ${filamentName}`,
+        `• Wunschfarbe / Material: ${colorText}`,
         `• Stückzahl: ${qty}x`,
         `• Name: ${customerName || "[Bitte eintragen]"}`,
         `• Kontakt (WhatsApp / E-Mail): ${customerContact || "[Bitte eintragen]"}`,
@@ -3473,7 +3589,6 @@
         ``,
         `Viele Grüße`
       ].join("\n");
-
       return { subject, body };
     }
 
@@ -3481,7 +3596,6 @@
       const previewEl = document.getElementById("customEmailTemplatePreview");
       const mailBtn = document.getElementById("customDirectEmailBtn");
       if (!previewEl || !mailBtn) return;
-
       const { subject, body } = buildCustomEmailTemplateData();
       previewEl.textContent = body;
       mailBtn.href = `mailto:${STUDIO_CONFIG.contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -3496,52 +3610,121 @@
       const box = document.getElementById("customInStockChips");
       if (!box) return;
       const inStockFils = sortFilaments(filaments.filter(f => f.inStock));
-      if (selectedCustomFilamentId && !inStockFils.some(f => f.id === selectedCustomFilamentId)) {
-        selectedCustomFilamentId = "";
-      }
-
-      const isFlexibleSelected = selectedCustomFilamentId === "";
+      selectedCustomFilamentIds = selectedCustomFilamentIds.filter(id => inStockFils.some(f => f.id === id));
+      const selections = getCustomColorSelections();
+      const quantityById = new Map(selections.map(item => [item.filamentId, item.qty]));
+      const allocated = customColorMode === "multi" ? getCustomOrderQuantity() : selections.reduce((sum, item) => sum + item.qty, 0);
+      const help = document.getElementById("customColorHelp");
+      if (help) help.textContent = customColorMode === "multi"
+        ? "Jede ausgewählte Farbe wird auf jedem einzelnen Modell verwendet. Die Bestellmenge begrenzt die Farbauswahl nicht."
+        : `Verteile die Stückzahl auf die Farben. Aktuell zugeteilt: ${allocated} von ${getCustomOrderQuantity()}.`;
+      const noColorSelected = selectedCustomFilamentIds.length === 0;
       const flexibleCardHtml = `
-        <button type="button" onclick="pickCustomColorById('')"
-          class="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-2xl text-left text-xs border transition ${
-            isFlexibleSelected
-              ? "bg-[#EFECE6] border-[#22211F] text-[#22211F] font-semibold"
-              : "bg-[#F7F6F2] hover:bg-[#EFECE6] border-[#E2DFD7] text-[#22211F]"
-          }">
-          <span class="flex items-center gap-2.5 min-w-0">
-            <span class="w-[18px] h-[18px] rounded-full border border-dashed border-[#6E6A63] bg-white flex items-center justify-center text-[10px] text-[#6E6A63] shrink-0">?</span>
-            <span class="leading-snug">Nach Absprache <span class="text-[#6E6A63] font-normal">(oder im Kommentar)</span></span>
-          </span>
-        </button>
-      `;
-
+        <button type="button" onclick="pickCustomColorById('')" aria-pressed="${noColorSelected ? "true" : "false"}"
+          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs border transition ${noColorSelected ? "bg-[#EFECE6] border-[#22211F] font-semibold" : "bg-white border-[#E2DFD7] hover:border-[#57151E]"}">
+          <span class="w-9 h-9 rounded-full border border-dashed border-[#6E6A63] bg-white flex items-center justify-center text-xs text-[#6E6A63] shrink-0">?</span>
+          <span class="min-w-0 flex-1"><span class="block text-[11px] font-semibold text-[#22211F]">Nach Absprache</span><span class="block text-[10px] text-[#6E6A63]">Keine feste Farbe festgelegt</span></span>
+        </button>`;
       const filCardsHtml = inStockFils.map(f => {
-        const isSelected = selectedCustomFilamentId === f.id;
+        const isSelected = selectedCustomFilamentIds.includes(f.id);
+        const colorQty = quantityById.get(f.id) || 0;
         const extraTag = formatSurchargeTag(f.surcharge);
+        const safeId = String(f.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
         return `
-          <button type="button" onclick="pickCustomColorById('${f.id}')"
-            class="w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-2xl text-left text-xs border transition ${
-              isSelected
-                ? "bg-[#EFECE6] border-[#22211F] text-[#22211F] font-semibold"
-                : "bg-[#F7F6F2] hover:bg-[#EFECE6] border-[#E2DFD7] text-[#22211F]"
-            }">
-            <span class="flex items-center gap-2.5 min-w-0">
-              <span class="w-[18px] h-[18px] rounded-full border border-black/20 shadow-sm shrink-0" style="${getFilamentSwatchStyle(f)}"></span>
-              <span class="leading-snug">${escapeHtml(f.name)} <span class="text-[#6E6A63] font-normal">(${escapeHtml(f.material)})</span></span>
-            </span>
-            ${extraTag ? `<span class="shrink-0 px-2 py-0.5 rounded-full bg-white/80 font-semibold text-[#57151E] text-[11px]">${escapeHtml(extraTag)}</span>` : ""}
-          </button>
-        `;
+          <div class="min-w-0 flex items-center gap-2 p-2 rounded-xl border transition ${isSelected ? "border-[#22211F] bg-[#F7F6F2] shadow-sm" : "border-[#E2DFD7] bg-white"}">
+            <button type="button" onclick="pickCustomColorById('${safeId}')" aria-pressed="${isSelected ? "true" : "false"}" class="min-w-0 flex-1 flex items-center gap-2 text-left">
+              <span class="relative w-10 h-10 rounded-full border border-black/20 shadow-sm shrink-0 inline-flex items-center justify-center" style="${getFilamentSwatchStyle(f)}">
+                ${isSelected ? `<span class="text-[10px] font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">${customColorMode === "multi" ? "1×" : `${colorQty}×`}</span>` : ""}
+              </span>
+              <span class="min-w-0 flex-1 flex flex-col justify-center"><span class="block text-[11px] leading-tight font-semibold text-[#22211F]">${escapeHtml(f.name)}</span><span class="block text-[10px] leading-tight text-[#6E6A63] mt-0.5">${escapeHtml(f.material)}</span></span>
+              ${extraTag ? `<span class="text-[10px] font-semibold text-[#57151E] shrink-0">${escapeHtml(extraTag)}</span>` : ""}
+            </button>
+            ${isSelected && customColorMode !== "multi" ? `<span class="flex items-center gap-1 shrink-0"><button type="button" onclick="adjustCustomFilamentQuantity('${safeId}',-1)" aria-label="${escapeHtml(f.name)} ein Stück weniger" class="w-7 h-7 rounded-full border border-[#D6D1C7] bg-white text-[#22211F] font-semibold disabled:opacity-30" ${colorQty <= 1 ? "disabled" : ""}>−</button><span class="w-4 text-center text-xs font-semibold tabular-nums">${colorQty}</span><button type="button" onclick="adjustCustomFilamentQuantity('${safeId}',1)" aria-label="${escapeHtml(f.name)} ein Stück mehr" class="w-7 h-7 rounded-full border border-[#D6D1C7] bg-white text-[#22211F] font-semibold">+</button></span>` : ""}
+          </div>`;
       }).join("");
-
       box.innerHTML = flexibleCardHtml + filCardsHtml;
       updateCustomEmailTemplate();
     };
 
-    window.pickCustomColorById = function(filId) {
-      selectedCustomFilamentId = filId || "";
+    window.handleCustomQuantityChange = function(value) {
+      const qty = Number.parseInt(value || "", 10);
+      if (Number.isInteger(qty) && qty > 0 && customColorMode !== "multi") normalizeCustomColorQuantities();
       renderCustomInStockChips();
     };
+
+    window.setCustomMultiColor = function(checked) {
+      customColorMode = checked ? "multi" : "split";
+      selectedCustomFilamentIds = [];
+      customFilamentQuantities = {};
+      const help = document.getElementById("customMulticolorHelp");
+      if (help) help.classList.toggle("hidden", !checked);
+      renderCustomInStockChips();
+    };
+
+    window.pickCustomColorById = function(filId) {
+      if (!filId) {
+        selectedCustomFilamentIds = [];
+        customFilamentQuantities = {};
+      } else if (customColorMode === "multi") {
+        selectedCustomFilamentIds = selectedCustomFilamentIds.includes(filId)
+          ? selectedCustomFilamentIds.filter(id => id !== filId)
+          : [...selectedCustomFilamentIds, filId];
+      } else if (selectedCustomFilamentIds.includes(filId)) {
+        const removedQty = Number(customFilamentQuantities[filId]) || 0;
+        selectedCustomFilamentIds = selectedCustomFilamentIds.filter(id => id !== filId);
+        delete customFilamentQuantities[filId];
+        if (selectedCustomFilamentIds.length) customFilamentQuantities[selectedCustomFilamentIds[0]] = (Number(customFilamentQuantities[selectedCustomFilamentIds[0]]) || 0) + removedQty;
+      } else {
+        const qty = getCustomOrderQuantity();
+        const allocated = selectedCustomFilamentIds.reduce((sum, id) => sum + (Number(customFilamentQuantities[id]) || 0), 0);
+        if (!selectedCustomFilamentIds.length) {
+          selectedCustomFilamentIds.push(filId);
+          customFilamentQuantities[filId] = qty;
+        } else {
+          const donor = selectedCustomFilamentIds.find(id => (Number(customFilamentQuantities[id]) || 0) > 1);
+          if (donor) customFilamentQuantities[donor] -= 1;
+          else if (allocated >= qty && selectedCustomFilamentIds.length) {
+            const oldest = selectedCustomFilamentIds.shift();
+            delete customFilamentQuantities[oldest];
+          }
+          selectedCustomFilamentIds.push(filId);
+          customFilamentQuantities[filId] = (Number(customFilamentQuantities[filId]) || 0) + 1;
+        }
+      }
+      renderCustomInStockChips();
+    };
+
+    window.adjustCustomFilamentQuantity = function(filamentId, delta) {
+      if (customColorMode === "multi" || !selectedCustomFilamentIds.includes(filamentId)) return;
+      const current = Number(customFilamentQuantities[filamentId]) || 0;
+      const qty = getCustomOrderQuantity();
+      if (delta > 0) {
+        const donor = selectedCustomFilamentIds.find(id => id !== filamentId && (Number(customFilamentQuantities[id]) || 0) > 1);
+        const allocated = selectedCustomFilamentIds.reduce((sum, id) => sum + (Number(customFilamentQuantities[id]) || 0), 0);
+        if (donor) customFilamentQuantities[donor] -= 1;
+        else if (allocated >= qty) return;
+        customFilamentQuantities[filamentId] = current + 1;
+      } else if (delta < 0 && current > 1) {
+        customFilamentQuantities[filamentId] = current - 1;
+      }
+      renderCustomInStockChips();
+    };
+
+    function getCustomRequestColorData() {
+      const selections = getCustomColorSelections();
+      const qty = getCustomOrderQuantity();
+      const filamentName = customColorMode === "multi"
+        ? (selections.length ? `${selections.map(item => `${item.name} (${item.material})`).join(" + ")} (Mehrfarbendruck je Exemplar)` : "Nach Absprache")
+        : (selections.length ? selections.map(item => `${item.qty}x ${item.name} (${item.material})`).join(", ") : "Nach Absprache");
+      return {
+        filamentName,
+        filamentSelections: selections,
+        colorMode: customColorMode,
+        filamentHex: selections[0]?.hex || null,
+        filamentHex2: selections[0]?.hex2 || null,
+        allocationComplete: customColorMode === "multi" || selections.length === 0 || selections.reduce((sum, item) => sum + item.qty, 0) === qty
+      };
+    }
 
     window.detectPlatformBadge = function() {
       const url = document.getElementById("customModelUrl").value.toLowerCase();
@@ -3586,8 +3769,8 @@
         return;
       }
 
-      const chosenFil = filaments.find(x => x.id === selectedCustomFilamentId) || null;
-      const filamentName = chosenFil ? `${chosenFil.name} (${chosenFil.material})` : "Nach Absprache";
+      const colorData = getCustomRequestColorData();
+      const { filamentName, filamentSelections, colorMode, filamentHex, filamentHex2, allocationComplete } = colorData;
       const qtyInput = document.getElementById("customQty");
       const qty = Number.parseInt(qtyInput?.value || "1", 10);
       const customerName = document.getElementById("customCustomerName").value.trim();
@@ -3599,6 +3782,10 @@
       }
       if (!customerName || !customerContact) {
         showToast("Bitte Name und Kontaktmöglichkeit vollständig ausfüllen.");
+        return;
+      }
+      if (!allocationComplete) {
+        showToast("Bitte verteile die gesamte Stückzahl auf die ausgewählten Farben.");
         return;
       }
       const comment = document.getElementById("customNotes").value.trim();
@@ -3615,8 +3802,11 @@
         productTitle: "Wunschmodell per Link",
         modelUrl,
         filamentName,
-        filamentHex: chosenFil ? chosenFil.hex : null,
-        filamentHex2: chosenFil && isDualColorFilament(chosenFil) ? chosenFil.hex2 : null,
+        filamentNames: filamentSelections.map(item => `${item.name} (${item.material})`),
+        filamentSelections,
+        colorMode,
+        filamentHex,
+        filamentHex2,
         qty,
         customerName,
         customerContact,
@@ -3640,7 +3830,11 @@
 
         rememberOrderRef(refId);
         e.target.reset();
-        selectedCustomFilamentId = "";
+        selectedCustomFilamentIds = [];
+        customFilamentQuantities = {};
+        customColorMode = "split";
+        document.getElementById("customMultiColor").checked = false;
+        document.getElementById("customMulticolorHelp")?.classList.add("hidden");
         renderCustomInStockChips();
         detectPlatformBadge();
 
@@ -3699,6 +3893,13 @@
         return;
       }
 
+      const colorData = getCustomRequestColorData();
+      const { filamentName, filamentSelections, colorMode, filamentHex, filamentHex2, allocationComplete } = colorData;
+      if (!allocationComplete) {
+        showToast("Bitte verteile die gesamte Stückzahl auf die ausgewählten Farben.");
+        return;
+      }
+
       if (document.activeElement && typeof document.activeElement.blur === "function") {
         document.activeElement.blur();
       }
@@ -3711,8 +3912,6 @@
         btn.textContent = "Anfragestatus wird erstellt …";
       }
 
-      const chosenFil = filaments.find(x => x.id === selectedCustomFilamentId) || null;
-      const filamentName = chosenFil ? `${chosenFil.name} (${chosenFil.material})` : "Nach Absprache";
       const comment = (document.getElementById("customNotes")?.value || "").trim();
       const refId = createOrderReference();
       const now = Date.now();
@@ -3722,8 +3921,11 @@
         type: "file",
         productTitle: "Wunschmodell (Eigene 3D-Datei per E-Mail)",
         filamentName,
-        filamentHex: chosenFil ? chosenFil.hex : null,
-        filamentHex2: chosenFil && isDualColorFilament(chosenFil) ? chosenFil.hex2 : null,
+        filamentNames: filamentSelections.map(item => `${item.name} (${item.material})`),
+        filamentSelections,
+        colorMode,
+        filamentHex,
+        filamentHex2,
         qty,
         customerName,
         customerContact,
@@ -3748,7 +3950,11 @@
         rememberOrderRef(refId);
         const formEl = document.getElementById("customLinkForm");
         if (formEl) formEl.reset();
-        selectedCustomFilamentId = "";
+        selectedCustomFilamentIds = [];
+        customFilamentQuantities = {};
+        customColorMode = "split";
+        document.getElementById("customMultiColor").checked = false;
+        document.getElementById("customMulticolorHelp")?.classList.add("hidden");
         renderCustomInStockChips();
 
         const summaryText = [
