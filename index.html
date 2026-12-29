@@ -456,7 +456,7 @@
 
         <!-- Suche nach Bestellnummer -->
         <form onsubmit="lookupOrderByCode(event)" class="flex items-stretch gap-2 w-full min-w-0">
-          <input type="text" id="lookupRefInput" placeholder="#LP-12345" class="flex-1 min-w-0 w-full px-3.5 sm:px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 text-xs sm:text-sm placeholder:normal-case uppercase focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Bestell- oder Anfragenummer" />
+          <input type="text" id="lookupRefInput" placeholder="#LP-ABCD-EFGH" class="flex-1 min-w-0 w-full px-3.5 sm:px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 text-xs sm:text-sm placeholder:normal-case uppercase focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Bestell- oder Anfragenummer" />
           <button type="submit" class="shrink-0 whitespace-nowrap px-4 sm:px-5 py-2.5 rounded-2xl bg-[#22211F] text-white text-xs font-medium hover:bg-[#3A3835] transition">
             Abrufen
           </button>
@@ -1562,7 +1562,7 @@
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import {
       getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc,
-      onSnapshot, query, orderBy, runTransaction
+      onSnapshot, query, orderBy, runTransaction, writeBatch, getDoc, getDocs
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const isCloudConfigured = FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== "DEIN_API_KEY";
@@ -1580,7 +1580,10 @@
     let activeCalcTemplateId = null;
     const expandedCalcTemplateIds = new Set();
     let categories = [];
-    let allOrders = [];
+    let allOrders = []; // Vollständige Anfragen inkl. Kontaktdaten: in der Cloud nur im eingeloggten Admin-Status geladen
+    let unsubscribeOrders = null;
+    const publicStatusByRef = new Map(); // Öffentliche Statusdaten der auf diesem Gerät gespeicherten Anfragen
+    const statusSubscriptions = new Map();
     function safeStorageGetJSON(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
@@ -1615,24 +1618,103 @@
     }
 
     function createOrderReference() {
-      // Fünfstellige numerische Referenz; vorhandene Referenzen werden berücksichtigt.
-      const usedRefs = new Set([
-        ...allOrders.map(order => String(order?.refId || "").toUpperCase()),
-        ...localSavedRefs.map(ref => String(ref || "").toUpperCase())
-      ]);
-      const randomBytes = new Uint32Array(1);
-      for (let attempt = 0; attempt < 100; attempt++) {
-        let value;
-        if (window.crypto?.getRandomValues) {
-          window.crypto.getRandomValues(randomBytes);
-          value = 10000 + (randomBytes[0] % 90000);
-        } else {
-          value = 10000 + Math.floor(Math.random() * 90000);
+      // Zufällige, nicht erratbare Referenz (32^8 Möglichkeiten, ohne verwechselbare Zeichen I, O, 0 und 1).
+      // Eine doppelte Nummer lehnt die Datenbank ab, statt eine bestehende Anfrage zu überschreiben.
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const chars = Array.from(window.crypto.getRandomValues(new Uint8Array(8)), b => alphabet[b & 31]).join("");
+      return `#LP-${chars.slice(0, 4)}-${chars.slice(4)}`;
+    }
+
+    // ---------------------------------------------------------------------
+    // Öffentlicher Anfragestatus (Sammlung 'order_status', Dokument-ID = Anfragenummer ohne #)
+    // Enthält bewusst weder Name noch Kontakt noch Kommentar.
+    // ---------------------------------------------------------------------
+    const PUBLIC_STATUS_FIELDS = [
+      "refId", "type", "productTitle", "modelUrl", "filamentName", "sizeName", "qty",
+      "totalPrice", "quotedPrice", "adminNote", "status", "statusHistory", "createdAt", "updatedAt"
+    ];
+
+    function getStatusKey(refId) {
+      const ref = String(refId || "");
+      return /^#LP-[A-Z0-9-]{4,40}$/.test(ref) ? ref.slice(1) : null;
+    }
+
+    function toPublicStatus(order) {
+      return Object.fromEntries(PUBLIC_STATUS_FIELDS
+        .filter(key => order[key] !== undefined)
+        .map(key => [key, order[key]]));
+    }
+
+    // Speichert Anfrage und öffentlichen Status gemeinsam: entweder beides oder nichts.
+    async function saveNewOrderToCloud(orderPayload) {
+      const batch = writeBatch(db);
+      batch.set(doc(collection(db, "orders")), orderPayload);
+      batch.set(doc(db, "order_status", getStatusKey(orderPayload.refId)), toPublicStatus(orderPayload));
+      await batch.commit();
+    }
+
+    // Abonniert nur den Status der Anfragen, deren Nummer auf diesem Gerät gespeichert ist.
+    function syncStatusSubscriptions() {
+      if (!isCloudConfigured || !db) return;
+      localSavedRefs.forEach(refId => {
+        const key = getStatusKey(refId);
+        if (!key || statusSubscriptions.has(refId)) return;
+        statusSubscriptions.set(refId, onSnapshot(doc(db, "order_status", key), snap => {
+          if (snap.exists()) publicStatusByRef.set(refId, snap.data());
+          else publicStatusByRef.delete(refId);
+          updateBadges();
+          renderMyOrders();
+        }, err => {
+          statusSubscriptions.delete(refId);
+          console.warn(`Status zu ${refId} konnte nicht geladen werden:`, err);
+        }));
+      });
+    }
+
+    function getMyOrders() {
+      if (!isCloudConfigured) return allOrders.filter(o => localSavedRefs.includes(o.refId));
+      return localSavedRefs
+        .map(ref => publicStatusByRef.get(ref))
+        .filter(Boolean)
+        .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
+
+    // Legt für ältere Anfragen ohne öffentlichen Status diesen automatisch nach (nur als Admin).
+    let knownStatusKeys = null;
+    let statusBackfillQueue = Promise.resolve();
+    function backfillMissingStatuses(orders) {
+      statusBackfillQueue = statusBackfillQueue.then(async () => {
+        if (!isAdminLoggedIn) return;
+        if (!knownStatusKeys) {
+          const snap = await getDocs(collection(db, "order_status"));
+          knownStatusKeys = new Set(snap.docs.map(d => d.id));
         }
-        const candidate = "#LP-" + String(value);
-        if (!usedRefs.has(candidate)) return candidate;
-      }
-      throw new Error("Es konnte gerade keine freie Anfragenummer erzeugt werden. Bitte erneut versuchen.");
+        for (const order of orders) {
+          const key = getStatusKey(order.refId);
+          if (!key || knownStatusKeys.has(key)) continue;
+          const statusRef = doc(db, "order_status", key);
+          await runTransaction(db, async transaction => {
+            const [statusSnap, orderSnap] = [
+              await transaction.get(statusRef),
+              await transaction.get(doc(db, "orders", order.id))
+            ];
+            if (!statusSnap.exists() && orderSnap.exists()) transaction.set(statusRef, toPublicStatus(orderSnap.data()));
+          });
+          knownStatusKeys.add(key);
+        }
+      }).catch(err => {
+        console.error("Öffentlicher Anfragestatus konnte nicht ergänzt werden:", err);
+        showToast("Anfragestatus für Kunden konnte nicht ergänzt werden. Bitte Datenbank-Regeln prüfen.");
+      });
+    }
+
+    function stopAdminOrders() {
+      if (unsubscribeOrders) unsubscribeOrders();
+      unsubscribeOrders = null;
+      allOrders = [];
+      knownStatusKeys = null;
+      document.getElementById("adminOrdersList").innerHTML = "";
+      updateBadges();
     }
 
     function parseLocaleNumber(value) {
@@ -2586,8 +2668,23 @@
               showToast("Gespeicherte Preisberechnungen konnten nicht geladen werden.");
             });
           }
+          if (!unsubscribeOrders) {
+            unsubscribeOrders = onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), snap => {
+              allOrders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              updateBadges();
+              const adminOrdersEl = document.getElementById("adminOrdersList");
+              if (!adminOrdersEl || !adminOrdersEl.contains(document.activeElement)) {
+                renderAdminOrders();
+              }
+              backfillMissingStatuses(allOrders);
+            }, err => {
+              console.warn("Anfragen konnten nicht geladen werden:", err);
+              showToast("Anfragen konnten nicht geladen werden. Bitte Admin-Berechtigung prüfen.");
+            });
+          }
           renderAdminAll();
         } else {
+          stopAdminOrders();
           if (unsubscribeFilamentCosts) {
             unsubscribeFilamentCosts();
             unsubscribeFilamentCosts = null;
@@ -2630,21 +2727,7 @@
         renderAllViews();
       }, handleFirestoreError);
 
-      onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), snap => {
-        allOrders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        const existingRefs = new Set(allOrders.map(o => o.refId));
-        const cleanedRefs = Array.from(new Set(localSavedRefs)).filter(ref => existingRefs.has(ref));
-        if (cleanedRefs.length !== localSavedRefs.length) {
-          localSavedRefs = cleanedRefs;
-          safeStorageSetJSON("ld_printlab_refs", localSavedRefs);
-        }
-        updateBadges();
-        renderMyOrders();
-        const adminOrdersEl = document.getElementById("adminOrdersList");
-        if (isAdminLoggedIn && (!adminOrdersEl || !adminOrdersEl.contains(document.activeElement))) {
-          renderAdminOrders();
-        }
-      }, handleFirestoreError);
+      syncStatusSubscriptions();
 
     } else {
       document.getElementById("demoModeBanner").classList.remove("hidden");
@@ -3452,7 +3535,7 @@
 
       try {
         if (isCloudConfigured) {
-          await addDoc(collection(db, "orders"), orderPayload);
+          await saveNewOrderToCloud(orderPayload);
         } else {
           allOrders.unshift({ id: "ord-" + now, ...orderPayload });
           syncDemoStorage();
@@ -3851,7 +3934,7 @@
 
       try {
         if (isCloudConfigured) {
-          await addDoc(collection(db, "orders"), orderPayload);
+          await saveNewOrderToCloud(orderPayload);
         } else {
           allOrders.unshift({ id: "ord-" + now, ...orderPayload });
           syncDemoStorage();
@@ -3970,7 +4053,7 @@
 
       try {
         if (isCloudConfigured) {
-          await addDoc(collection(db, "orders"), orderPayload);
+          await saveNewOrderToCloud(orderPayload);
         } else {
           allOrders.unshift({ id: "ord-" + now, ...orderPayload });
           syncDemoStorage();
@@ -4094,6 +4177,7 @@
         localSavedRefs = [...new Set(localSavedRefs)].slice(0, 100);
         safeStorageSetJSON("ld_printlab_refs", localSavedRefs);
       }
+      syncStatusSubscriptions();
       updateBadges();
       renderMyOrders();
     }
@@ -4128,7 +4212,7 @@
 
     function updateBadges() {
       const badge = document.getElementById("myOrdersBadge");
-      const matchedOpenCount = allOrders.filter(o => localSavedRefs.includes(o.refId) && !isOrderCompleted(o)).length;
+      const matchedOpenCount = getMyOrders().filter(o => !isOrderCompleted(o)).length;
       if (matchedOpenCount > 0) {
         badge.textContent = matchedOpenCount;
         badge.classList.remove("hidden");
@@ -4140,19 +4224,37 @@
       document.getElementById("openOrdersCounter").textContent = openCount;
     }
 
-    window.lookupOrderByCode = function(e) {
+    // Akzeptiert neue Nummern (LP-ABCD-EFGH, auch ohne LP oder Bindestrich) sowie ältere mit 4 oder 5 Ziffern.
+    function normalizeOrderCode(raw) {
+      const code = String(raw || "").toUpperCase().replace(/[\s#]/g, "");
+      if (/^(LP-?)?\d{4,5}$/.test(code)) return "#LP-" + code.replace(/^LP-?/, "");
+      const current = code.match(/^(?:LP-?)?([A-Z2-9]{4})-?([A-Z2-9]{4})$/);
+      if (current) return `#LP-${current[1]}-${current[2]}`;
+      return "#" + code;
+    }
+
+    window.lookupOrderByCode = async function(e) {
       e.preventDefault();
-      let code = document.getElementById("lookupRefInput").value.trim().toUpperCase();
-      if (!code) return;
-      // Neue fünfstellige Nummern sowie ältere vierstellige und lange Referenzen akzeptieren.
-      if (/^\d{4,5}$/.test(code)) {
-        code = "#LP-" + code;
-      } else if (/^LP-?\d{4,5}$/.test(code)) {
-        code = "#LP-" + code.replace(/^LP-?/, "");
-      } else if (!code.startsWith("#")) {
-        code = "#" + code;
+      const input = document.getElementById("lookupRefInput").value;
+      if (!input.trim()) return;
+      const code = normalizeOrderCode(input);
+      let found = null;
+      try {
+        if (isCloudConfigured) {
+          const key = getStatusKey(code);
+          const snap = key ? await getDoc(doc(db, "order_status", key)) : null;
+          if (snap?.exists()) {
+            found = snap.data();
+            publicStatusByRef.set(code, found);
+          }
+        } else {
+          found = allOrders.find(o => o.refId === code);
+        }
+      } catch (err) {
+        console.error("Fehler beim Abrufen des Anfragestatus:", err);
+        showToast("Status konnte nicht geladen werden. Bitte Verbindung prüfen und erneut versuchen.");
+        return;
       }
-      const found = allOrders.find(o => o.refId === code);
       if (found) {
         if (isOrderCompleted(found)) {
           myCompletedOrdersExpanded = true;
@@ -4160,7 +4262,6 @@
           myOpenOrdersExpanded = true;
         }
         rememberOrderRef(code);
-        renderMyOrders();
         showToast(`Anfrage ${code} gefunden.`);
       } else {
         showToast(`Keine Anfrage unter ${code} gefunden.`);
@@ -4223,7 +4324,7 @@
         <div class="p-4 sm:p-5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#22211F] text-white">${o.refId}</span>
+              <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#22211F] text-white">${escapeHtml(o.refId)}</span>
               <span class="text-xs text-[#6E6A63]">${dateStr}</span>
             </div>
             <span class="px-3 py-1 rounded-full text-xs font-semibold bg-white border border-[#57151E]/30 text-[#57151E]">
@@ -4316,7 +4417,7 @@
 
     function renderMyOrders() {
       const box = document.getElementById("myOrdersList");
-      const matched = allOrders.filter(o => localSavedRefs.includes(o.refId));
+      const matched = getMyOrders();
 
       if (matched.length === 0) {
         box.innerHTML = `<p class="text-sm text-[#6E6A63]">Noch keine gespeicherten Anfragen auf diesem Gerät. Gib oben deine Bestellnummer ein, um den Status abzurufen.</p>`;
@@ -4384,6 +4485,7 @@
     };
 
     window.handleAdminLogout = async function() {
+      if (isCloudConfigured) stopAdminOrders();
       if (unsubscribeFilamentCosts) {
         unsubscribeFilamentCosts();
         unsubscribeFilamentCosts = null;
@@ -4480,7 +4582,7 @@
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#22211F] text-white">${o.refId}</span>
+                <span class="font-mono text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#22211F] text-white">${escapeHtml(o.refId)}</span>
                 <span class="text-xs font-semibold text-[#57151E]">${typeBadgeLabel}</span>
                 <span class="text-xs text-[#6E6A63]">• ${dateStr}</span>
               </div>
@@ -4631,7 +4733,10 @@
             const freshHistory = getOrderStatusHistory(freshOrder);
             const freshLast = freshHistory[freshHistory.length - 1];
             if (!freshLast || freshLast.status !== status) freshHistory.push({ status, timestamp: now });
-            transaction.update(orderRef, { ...updates, statusHistory: freshHistory });
+            const finalUpdates = { ...updates, statusHistory: freshHistory };
+            transaction.update(orderRef, finalUpdates);
+            const statusKey = getStatusKey(freshOrder.refId);
+            if (statusKey) transaction.set(doc(db, "order_status", statusKey), toPublicStatus({ ...freshOrder, ...finalUpdates }));
           });
         } else {
           const idx = allOrders.findIndex(o => o.id === orderId);
@@ -4688,7 +4793,11 @@
       if (!confirm("Anfrage wirklich löschen?")) return;
       try {
         if (isCloudConfigured) {
-          await deleteDoc(doc(db, "orders", orderId));
+          const statusKey = getStatusKey(allOrders.find(o => o.id === orderId)?.refId);
+          const batch = writeBatch(db);
+          batch.delete(doc(db, "orders", orderId));
+          if (statusKey) batch.delete(doc(db, "order_status", statusKey));
+          await batch.commit();
         } else {
           allOrders = allOrders.filter(o => o.id !== orderId);
           syncDemoStorage();

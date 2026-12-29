@@ -1,0 +1,79 @@
+rules_version = '2';
+
+// L&D PrintLab Studio – Zugriffsregeln
+// Einfügen unter: Firebase-Konsole → Firestore Database → Regeln → Veröffentlichen
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // HIER die Nutzer-UID(s) eintragen (Firebase-Konsole → Authentication → Nutzer).
+    // Mehrere Personen: ['UID_1', 'UID_2']
+    function isAdmin() {
+      return request.auth != null && request.auth.uid in ['HIER_ADMIN_UID_EINTRAGEN'];
+    }
+
+    function textMax(d, key, max) {
+      return !(key in d) || d[key] == null || (d[key] is string && d[key].size() <= max);
+    }
+
+    // Gemeinsame Prüfung für neue Anfragen und ihren öffentlichen Status
+    function isNewRequest(d) {
+      return d.refId is string && d.refId.matches('^#LP-[A-Z0-9-]{4,40}$')
+        && d.type in ['catalog', 'link', 'file']
+        && d.status == 'Neu eingegangen'
+        && d.statusHistory is list && d.statusHistory.size() == 1
+        && d.qty is int && d.qty >= 1 && d.qty <= 50
+        && d.createdAt is number
+        && textMax(d, 'productTitle', 500)
+        && textMax(d, 'modelUrl', 4000)
+        && textMax(d, 'filamentName', 4000)
+        && textMax(d, 'sizeName', 300)
+        && d.get('quotedPrice', null) == null
+        && d.get('adminNote', '') == '';
+    }
+
+    // Öffentlicher Katalog
+    match /products/{id}   { allow read: if true; allow write: if isAdmin(); }
+    match /filaments/{id}  { allow read: if true; allow write: if isAdmin(); }
+    match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
+
+    // Vollständige Anfragen mit Name, Kontakt und Kommentar: lesen nur als Admin
+    match /orders/{orderId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if orderId.matches('^[A-Za-z0-9-]{1,60}$')
+        && isNewRequest(request.resource.data)
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() <= 300
+        && request.resource.data.customerContact is string
+        && request.resource.data.customerContact.size() <= 500
+        && textMax(request.resource.data, 'comment', 10000)
+        && request.resource.data.keys().hasOnly([
+          'refId', 'type', 'productId', 'productTitle', 'modelUrl',
+          'filamentName', 'filamentNames', 'filamentSelections', 'colorMode',
+          'filamentHex', 'filamentHex2', 'sizeName', 'sizePrice', 'qty',
+          'basePrice', 'surcharge', 'unitPrice', 'totalPrice',
+          'customerName', 'customerContact', 'comment',
+          'status', 'statusHistory', 'quotedPrice', 'adminNote', 'createdAt'
+        ]);
+    }
+
+    // Status ohne Name, Kontakt und Kommentar: nur einzeln mit bekannter Anfragenummer abrufbar
+    match /order_status/{refKey} {
+      allow get: if true;
+      allow list, update, delete: if isAdmin();
+      allow create: if isAdmin() || (
+        isNewRequest(request.resource.data)
+        && request.resource.data.refId == '#' + refKey
+        && request.resource.data.keys().hasOnly([
+          'refId', 'type', 'productTitle', 'modelUrl', 'filamentName', 'sizeName',
+          'qty', 'totalPrice', 'quotedPrice', 'adminNote',
+          'status', 'statusHistory', 'createdAt'
+        ]));
+    }
+
+    // Interne Kalkulation
+    match /filament_costs/{id}     { allow read, write: if isAdmin(); }
+    match /price_calculations/{id} { allow read, write: if isAdmin(); }
+
+    // Alles andere bleibt gesperrt.
+  }
+}
