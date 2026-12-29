@@ -72,6 +72,8 @@
         width: 320px;
       }
     }
+    .qty-input { -moz-appearance: textfield; appearance: textfield; text-align: center; }
+    .qty-input::-webkit-inner-spin-button, .qty-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     /* Einheitliche, gut bedienbare Formularfelder */
     input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
     select,
@@ -148,7 +150,9 @@
       whatsappDisplay: "0178 5271446",
       contactEmail: "dorian3d-print@web.de",
       paypalEmail: "dorian3d-print@web.de",
-      currency: "€"
+      currency: "€",
+      // Web-App-Adresse des Google-Skripts aus benachrichtigung/Code.gs (leer = keine E-Mail bei neuen Anfragen)
+      notifyUrl: ""
     };
 
     const FIREBASE_CONFIG = {
@@ -217,7 +221,7 @@
             <button type="button" id="catalogGridViewBtn" onclick="setCatalogDisplayMode('grid')" aria-pressed="true" class="relative after:absolute after:-inset-y-2 after:inset-x-0 px-2.5 py-1 rounded-full text-[11px] leading-4 font-medium transition bg-[#EFECE6] text-[#4A4640]">
               <span aria-hidden="true">▦</span> Kacheln
             </button>
-            <button type="button" id="catalogListViewBtn" onclick="setCatalogDisplayMode('list')" aria-pressed="false" class="relative after:absolute after:-inset-y-2 after:inset-x-0 px-2.5 py-1 rounded-full text-[11px] leading-4 font-medium transition text-[#7A746B] hover:text-[#22211F]">
+            <button type="button" id="catalogListViewBtn" onclick="setCatalogDisplayMode('list')" aria-pressed="false" class="relative after:absolute after:-inset-y-2 after:inset-x-0 px-2.5 py-1 rounded-full text-[11px] leading-4 font-medium transition text-[#736D64] hover:text-[#22211F]">
               <span aria-hidden="true">☷</span> A–Z-Liste
             </button>
           </div>
@@ -227,7 +231,7 @@
           <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8C7765]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
             </label>
           </div>
-          <button type="button" onclick="openFilamentGuideModal()" aria-label="Material- und Farb-Guide öffnen" class="ml-auto shrink-0 relative after:absolute after:-inset-y-2 after:inset-x-0 inline-flex items-center gap-1 px-1 py-1 rounded-full text-[#7A746B] hover:text-[#22211F] text-[11px] leading-4 font-medium transition">
+          <button type="button" onclick="openFilamentGuideModal()" aria-label="Material- und Farb-Guide öffnen" class="ml-auto shrink-0 relative after:absolute after:-inset-y-2 after:inset-x-0 inline-flex items-center gap-1 px-1 py-1 rounded-full text-[#736D64] hover:text-[#22211F] text-[11px] leading-4 font-medium transition">
             <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
           </svg>
@@ -337,7 +341,11 @@
           <!-- 2. Stückzahl vor der Farbauswahl -->
           <div>
             <label for="customQty" class="block text-xs font-semibold text-[#22211F] mb-1.5">Stückzahl</label>
-            <input type="number" id="customQty" min="1" max="50" value="1" oninput="handleCustomQuantityChange(this.value)" class="w-full px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" />
+            <div class="flex items-center gap-2">
+            <button type="button" onclick="stepQuantity('customQty', -1)" aria-label="Ein Stück weniger" class="w-11 h-11 shrink-0 rounded-full border border-[#D6D1C7] bg-white hover:bg-[#EFECE6] text-lg font-semibold text-[#22211F] transition">−</button>
+            <input type="number" id="customQty" min="1" max="50" value="1" inputmode="numeric" oninput="handleCustomQuantityChange(this.value)" class="qty-input w-16 px-2 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm font-semibold focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Stückzahl" />
+            <button type="button" onclick="stepQuantity('customQty', 1)" aria-label="Ein Stück mehr" class="w-11 h-11 shrink-0 rounded-full border border-[#D6D1C7] bg-white hover:bg-[#EFECE6] text-lg font-semibold text-[#22211F] transition">+</button>
+          </div>
           </div>
 
           <!-- 3. Farbwahl ohne Freitextfeld -->
@@ -387,7 +395,7 @@
           <!-- 5A. Absende-Button für Link-Anfrage (nur im Link-Modus sichtbar) -->
           <div id="customLinkSubmitWrap">
             <button type="submit" id="customSubmitBtn" class="w-full sm:w-auto px-6 py-3 rounded-full bg-[#22211F] hover:bg-[#3A3835] text-white font-medium text-sm transition">
-              Unverbindliches Angebot anfragen
+              Anfrage senden
             </button>
           </div>
 
@@ -453,13 +461,13 @@
     <section id="view-my-orders" class="hidden max-w-3xl mx-auto space-y-6">
       <div class="bg-white rounded-3xl p-6 sm:p-8 border border-[#E2DFD7] shadow-sm space-y-5">
         <div>
-          <h2 class="font-display text-xl font-bold text-[#22211F]">Status deiner Bestellungen &amp; Anfragen</h2>
-          <p class="text-sm text-[#6E6A63] mt-1">Hier siehst du den aktuellen Stand deiner Anfragen – inklusive hinterlegtem Angebotspreis bei Link-Anfragen.</p>
+          <h2 class="font-display text-xl font-bold text-[#22211F]">Status deiner Anfragen</h2>
+          <p class="text-sm text-[#6E6A63] mt-1">Hier siehst du den aktuellen Stand deiner Anfragen – inklusive Angebotspreis bei Wunschmodellen.</p>
         </div>
 
-        <!-- Suche nach Bestellnummer -->
+        <!-- Suche nach Anfragenummer -->
         <form onsubmit="lookupOrderByCode(event)" class="flex items-stretch gap-2 w-full min-w-0">
-          <input type="text" id="lookupRefInput" placeholder="#LP-ABCD-EFGH" class="flex-1 min-w-0 w-full px-3.5 sm:px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 text-xs sm:text-sm placeholder:normal-case uppercase focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Bestell- oder Anfragenummer" />
+          <input type="text" id="lookupRefInput" placeholder="#LP-ABCD-EFGH" class="flex-1 min-w-0 w-full px-3.5 sm:px-4 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 text-xs sm:text-sm placeholder:normal-case uppercase focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Anfragenummer" />
           <button type="submit" class="shrink-0 whitespace-nowrap px-4 sm:px-5 py-2.5 rounded-2xl bg-[#22211F] text-white text-xs font-medium hover:bg-[#3A3835] transition">
             Abrufen
           </button>
@@ -476,7 +484,7 @@
         <div class="space-y-1 text-center">
           <span class="inline-block px-3 py-1 rounded-full bg-[#EFECE6] text-[#57151E] text-[11px] font-semibold uppercase tracking-wider">Interner Bereich</span>
           <h2 class="font-display text-xl font-bold text-[#22211F] pt-1">Studio-Verwaltung</h2>
-          <p class="text-xs text-[#6E6A63]">Melde dich mit eurer Studio-E-Mail und Passwort an, um Modelle, Filamente und Bestellungen zu verwalten.</p>
+          <p class="text-xs text-[#6E6A63]">Melde dich mit eurer Studio-E-Mail und Passwort an, um Modelle, Filamente und Anfragen zu verwalten.</p>
         </div>
 
         <form onsubmit="handleAdminLogin(event)" autocomplete="off" class="space-y-3.5">
@@ -500,7 +508,7 @@
         <div class="bg-white rounded-3xl p-4 sm:p-5 border border-[#E2DFD7] flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
             <button type="button" onclick="switchAdminSubTab('orders')" id="admin-tab-orders" class="admin-sub-btn px-4 py-2 rounded-full text-xs font-semibold bg-[#22211F] text-white transition whitespace-nowrap">
-              Bestellungen &amp; Links <span id="openOrdersCounter" class="ml-1 px-1.5 py-0.5 rounded-full bg-[#57151E] text-white text-[10px]">0</span>
+              Anfragen <span id="openOrdersCounter" class="ml-1 px-1.5 py-0.5 rounded-full bg-[#57151E] text-white text-[10px]">0</span>
             </button>
             <button type="button" onclick="switchAdminSubTab('calculator')" id="admin-tab-calculator" class="admin-sub-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-[#6E6A63] hover:bg-[#EFECE6] transition whitespace-nowrap">
               <span>Preisrechner</span>
@@ -1258,7 +1266,7 @@
           </p>
         </div>
         <!-- Versteckter / dezenter Zugang zur Studio-Verwaltung -->
-        <button type="button" onclick="switchTab('admin')" class="inline-flex items-center gap-1 text-[11px] text-[#9A948C] hover:text-[#57151E] transition shrink-0 self-end sm:self-center" title="Interne Studio-Verwaltung">
+        <button type="button" onclick="switchTab('admin')" class="inline-flex items-center gap-1 text-xs text-[#6E6A63] hover:text-[#57151E] transition shrink-0 self-end sm:self-center" title="Interne Studio-Verwaltung">
           <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
           </svg>
@@ -1272,7 +1280,7 @@
        5. BESTELL-MODAL ("MÖCHTE ICH HABEN")
        ===================================================================== -->
   <div id="orderModal" onclick="if (event.target === this) closeOrderModal()" class="fixed inset-0 z-40 hidden bg-[#22211F]/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-[#E2DFD7] space-y-4 max-h-[92vh] overflow-y-auto">
+    <div id="orderModalPanel" class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-6 pb-0 sm:p-7 sm:pb-0 shadow-2xl border border-[#E2DFD7] space-y-4 max-h-[92vh] max-h-[92dvh] overflow-y-auto overscroll-contain scroll-pb-28">
       <div class="flex items-start justify-between gap-3">
         <div>
           <span id="modalCategory" class="text-[11px] font-semibold uppercase tracking-wider text-[#57151E]">Kategorie</span>
@@ -1299,7 +1307,11 @@
         </div>
         <div>
           <label for="orderQty" class="block text-xs font-semibold text-[#22211F] mb-1">Stückzahl *</label>
-          <input type="number" id="orderQty" min="1" max="25" value="1" oninput="handleOrderQuantityChange(this.value)" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm" aria-label="Bestellmenge" />
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="stepQuantity('orderQty', -1)" aria-label="Ein Stück weniger" class="w-11 h-11 shrink-0 rounded-full border border-[#D6D1C7] bg-white hover:bg-[#EFECE6] text-lg font-semibold text-[#22211F] transition">−</button>
+            <input type="number" id="orderQty" min="1" max="50" value="1" inputmode="numeric" oninput="handleOrderQuantityChange(this.value)" class="qty-input w-16 px-2 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm font-semibold focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Stückzahl" />
+            <button type="button" onclick="stepQuantity('orderQty', 1)" aria-label="Ein Stück mehr" class="w-11 h-11 shrink-0 rounded-full border border-[#D6D1C7] bg-white hover:bg-[#EFECE6] text-lg font-semibold text-[#22211F] transition">+</button>
+          </div>
         </div>
 
         <div>
@@ -1326,11 +1338,6 @@
           <div id="modalColorOptions" class="grid grid-cols-2 gap-2"></div>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-[#22211F] mb-1">Gesamtpreis</label>
-          <div id="orderTotalDisplay" class="px-3.5 py-2.5 rounded-2xl bg-[#EFECE6] font-display font-bold text-[#22211F] text-sm">0,00 €</div>
-        </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-[#22211F] mb-1">Dein Name *</label>
@@ -1349,44 +1356,47 @@
 
         <!-- Pflichthinweise im Bestell-Modal -->
         <div class="p-3.5 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7] space-y-1.5 text-[11px] text-[#6E6A63] leading-relaxed">
-          <p><strong class="text-[#22211F]">Fertigung auf Bestellung:</strong> Modelle befinden sich nicht auf Lager, werden aber schnellstmöglich nach Bestellung frisch für dich gedruckt.</p>
+          <p><strong class="text-[#22211F]">Frisch gedruckt:</strong> Modelle befinden sich nicht auf Lager, werden aber nach deiner Anfrage schnellstmöglich frisch für dich gedruckt.</p>
           <p><strong class="text-[#22211F]">Optik &amp; Farbe:</strong> Farbe und Aussehen können im 3D-Druck minimal von den Abbildungen abweichen.</p>
           <p><strong class="text-[#22211F]">Bezahlung:</strong> Keine Zahlung über die Website – die Bezahlung erfolgt privat per PayPal (Freunde &amp; Bekannte) oder Bar.</p>
         </div>
 
-        <button type="submit" id="confirmOrderBtn" class="w-full py-3.5 rounded-full bg-[#22211F] hover:bg-[#3A3835] text-white font-medium text-sm transition">
-          Verbindlich anfragen
-        </button>
+        <!-- Preis und Absenden bleiben beim Scrollen immer sichtbar -->
+        <div class="sticky bottom-0 z-20 -mx-6 sm:-mx-7 px-6 sm:px-7 pt-3 pb-4 bg-white border-t border-[#E2DFD7] flex items-center gap-4">
+          <div class="shrink-0 min-w-[5.5rem]">
+            <span id="orderTotalHint" class="block text-[11px] text-[#6E6A63]">Gesamt</span>
+            <strong id="orderTotalDisplay" class="block font-display text-lg leading-tight font-bold text-[#22211F]">0,00 €</strong>
+          </div>
+          <button type="submit" id="confirmOrderBtn" class="flex-1 py-3.5 rounded-full bg-[#22211F] hover:bg-[#3A3835] text-white font-medium text-sm transition">
+            Anfrage senden
+          </button>
+        </div>
       </form>
     </div>
   </div>
 
   <!-- =====================================================================
-       6. BESTÄTIGUNGS-MODAL MIT WHATSAPP & E-MAIL BUTTON
+       6. BESTÄTIGUNGS-MODAL
        ===================================================================== -->
   <div id="confirmationModal" onclick="if (event.target === this) closeConfirmationModal()" class="fixed inset-0 z-50 hidden bg-[#22211F]/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-[#E2DFD7] space-y-4">
-      <div class="flex items-center justify-between">
-        <span class="px-3 py-1 rounded-full bg-[#EFECE6] text-[#22211F] text-xs font-semibold">Gespeichert • <span id="confRefId">#LP-0000</span></span>
-        <button type="button" onclick="closeConfirmationModal()" class="w-8 h-8 rounded-full bg-[#F7F6F2] text-[#6E6A63] flex items-center justify-center">✕</button>
+    <div class="bg-white rounded-3xl max-w-md w-full max-h-[92vh] max-h-[92dvh] overflow-y-auto p-6 sm:p-7 shadow-2xl border border-[#E2DFD7] space-y-4 text-center">
+      <div class="w-14 h-14 mx-auto rounded-full bg-[#EFECE6] text-[#57151E] flex items-center justify-center">
+        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
       </div>
-      <h3 id="confTitleText" class="font-display text-xl font-bold text-[#22211F]">Deine Anfrage ist eingegangen</h3>
-      <p id="confDescriptionText" class="text-xs sm:text-sm text-[#6E6A63] leading-relaxed">
-        Deine Anfrage wurde direkt im Studio-System hinterlegt. Dein Modell wird schnellstmöglich nach Bestellung frisch gedruckt. Die Bezahlung erfolgt privat per PayPal (Freunde &amp; Bekannte) oder in Bar (nicht über die Website).
-      </p>
+      <div class="space-y-1.5">
+        <h3 id="confTitleText" class="font-display text-xl font-bold text-[#22211F]">Deine Anfrage ist angekommen</h3>
+        <p id="confNextStepText" class="text-sm font-semibold text-[#57151E]">Du musst nichts weiter tun.</p>
+      </div>
+      <p id="confDescriptionText" class="text-sm text-[#6E6A63] leading-relaxed"></p>
 
-      <pre id="confPreviewText" class="p-3.5 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7] text-[#22211F] text-xs whitespace-pre-wrap font-mono leading-relaxed"></pre>
+      <div class="p-4 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7] text-left space-y-2">
+        <div class="flex items-center justify-between gap-2 text-xs text-[#6E6A63]">Anfragenummer <strong id="confRefId" class="font-mono text-sm text-[#22211F]"></strong></div>
+        <p id="confPreviewText" class="pt-2 border-t border-[#E2DFD7] text-xs text-[#22211F] whitespace-pre-line break-words leading-relaxed"></p>
+      </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-        <a id="confWhatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="py-3 px-4 rounded-full bg-[#22211F] hover:bg-[#3A3835] text-white font-medium text-xs text-center transition">
-          Per WhatsApp senden
-        </a>
-        <a id="confEmailBtn" href="#" target="_blank" rel="noopener noreferrer" class="py-3 px-4 rounded-full bg-[#EFECE6] hover:bg-[#E2DFD7] text-[#22211F] font-medium text-xs text-center transition">
-          Per E-Mail senden
-        </a>
-        <button type="button" id="confStatusBtn" onclick="closeConfirmationModal(); switchTab('my-orders');" class="hidden py-3 px-4 rounded-full bg-[#EFECE6] hover:bg-[#E2DFD7] text-[#22211F] font-medium text-xs text-center transition">
-          Zum Anfragestatus
-        </button>
+      <div class="space-y-2">
+        <button type="button" onclick="closeConfirmationModal()" class="w-full py-3 px-4 rounded-full bg-[#22211F] hover:bg-[#3A3835] text-white font-medium text-sm transition">Fertig</button>
+        <button type="button" onclick="closeConfirmationModal(); switchTab('my-orders');" class="w-full py-2.5 px-4 rounded-full text-[#6E6A63] hover:text-[#22211F] font-medium text-xs transition">Anfragestatus ansehen</button>
       </div>
     </div>
   </div>
@@ -1655,6 +1665,15 @@
       batch.set(doc(collection(db, "orders")), orderPayload);
       batch.set(doc(db, "order_status", getStatusKey(orderPayload.refId)), toPublicStatus(orderPayload));
       await batch.commit();
+      notifyStudio(orderPayload.refId);
+    }
+
+    // Meldet dem Studio eine neue Anfrage. Übertragen wird nur die Anfragenummer; ein Fehler
+    // stört den Kunden nicht, weil die Anfrage zu diesem Zeitpunkt bereits gespeichert ist.
+    function notifyStudio(refId) {
+      if (!STUDIO_CONFIG.notifyUrl) return;
+      fetch(STUDIO_CONFIG.notifyUrl, { method: "POST", mode: "no-cors", keepalive: true, body: getStatusKey(refId) })
+        .catch(err => console.warn("Benachrichtigung konnte nicht gesendet werden:", err));
     }
 
     // Abonniert nur den Status der Anfragen, deren Nummer auf diesem Gerät gespeichert ist.
@@ -2499,7 +2518,51 @@
         return el && !el.classList.contains("hidden");
       });
       document.body.classList.toggle("overflow-hidden", anyOpen);
+      clearTimeout(modalHistoryTimer);
+      modalHistoryTimer = setTimeout(syncModalHistory, 0);
     }
+
+    // Zurück-Taste: Solange ein Fenster offen ist, liegt ein zusätzlicher Verlaufseintrag bereit.
+    // "Zurück" schließt dann nur das oberste Fenster, statt die Seite zu verlassen.
+    const MODAL_CLOSERS = [
+      ["imageLightboxModal", () => closeImageLightbox()],
+      ["filamentGuideModal", () => closeFilamentGuideModal()],
+      ["confirmationModal", () => closeConfirmationModal()],
+      ["orderModal", () => closeOrderModal()]
+    ];
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual"; // Position beim Schließen eines Fensters behalten
+    let modalHistoryTimer = null;
+    let modalHistoryActive = false;
+    let ignoreNextPopState = false;
+
+    function getTopOpenModal() {
+      return MODAL_CLOSERS.find(([id]) => !document.getElementById(id).classList.contains("hidden"));
+    }
+
+    function syncModalHistory() {
+      if (ignoreNextPopState) return;
+      const isOpen = Boolean(getTopOpenModal());
+      if (isOpen && !modalHistoryActive) {
+        history.pushState({ studioModal: true }, "");
+        modalHistoryActive = true;
+      } else if (!isOpen && modalHistoryActive) {
+        modalHistoryActive = false;
+        ignoreNextPopState = true;
+        history.back();
+      }
+    }
+
+    window.addEventListener("popstate", () => {
+      if (ignoreNextPopState) {
+        ignoreNextPopState = false;
+        syncModalHistory();
+        return;
+      }
+      if (!modalHistoryActive) return;
+      modalHistoryActive = false;
+      const topModal = getTopOpenModal();
+      if (topModal) topModal[1]();
+    });
 
     window.openImageLightbox = function(galleryId, startIndex = 0) {
       const entry = window._galleryRegistry[galleryId];
@@ -2874,8 +2937,8 @@
         } else {
           renderAdminAll();
         }
-        window.scrollTo({ top: 0, behavior: "smooth" });
       }
+      window.scrollTo(0, 0);
     };
 
     if (window.location.hash === "#admin") {
@@ -3011,8 +3074,8 @@
         const gridActive = catalogDisplayMode === "grid";
         gridBtn.setAttribute("aria-pressed", String(gridActive));
         listBtn.setAttribute("aria-pressed", String(!gridActive));
-        gridBtn.className = `relative after:absolute after:-inset-y-2 after:inset-x-0 px-2.5 py-1 rounded-full text-[11px] leading-4 font-medium transition ${gridActive ? "bg-[#EFECE6] text-[#4A4640]" : "text-[#7A746B] hover:text-[#22211F]"}`;
-        listBtn.className = `relative after:absolute after:-inset-y-2 after:inset-x-0 px-2.5 py-1 rounded-full text-[11px] leading-4 font-medium transition ${!gridActive ? "bg-[#EFECE6] text-[#4A4640]" : "text-[#7A746B] hover:text-[#22211F]"}`;
+        gridBtn.className = `relative after:absolute after:-inset-y-2 after:inset-x-0 px-2.5 py-1 rounded-full text-[11px] leading-4 font-medium transition ${gridActive ? "bg-[#EFECE6] text-[#4A4640]" : "text-[#736D64] hover:text-[#22211F]"}`;
+        listBtn.className = `relative after:absolute after:-inset-y-2 after:inset-x-0 px-2.5 py-1 rounded-full text-[11px] leading-4 font-medium transition ${!gridActive ? "bg-[#EFECE6] text-[#4A4640]" : "text-[#736D64] hover:text-[#22211F]"}`;
       }
       renderCatalog();
     };
@@ -3246,6 +3309,35 @@
       modalFilamentQuantities[selectedModalFilamentIds[0]] = qty - selectedModalFilamentIds.length + 1;
     }
 
+    // Zeigt zunächst nur die ersten Farben (plus alle ausgewählten), der Rest lässt sich aufklappen.
+    const COLLAPSED_COLOR_COUNT = 7;
+    let modalColorsExpanded = false;
+    let customColorsExpanded = false;
+
+    function getVisibleColors(colors, selectedIds, expanded) {
+      if (expanded || colors.length <= COLLAPSED_COLOR_COUNT + 2) return colors;
+      return colors.filter((f, idx) => idx < COLLAPSED_COLOR_COUNT || selectedIds.includes(f.id));
+    }
+
+    function buildColorExpanderHtml(total, visible, expanded, handlerName) {
+      if (total <= COLLAPSED_COLOR_COUNT + 2 || (!expanded && visible === total)) return "";
+      return `
+        <button type="button" onclick="${handlerName}()" aria-expanded="${expanded}"
+          class="col-span-2 py-2.5 rounded-xl bg-[#EFECE6] hover:bg-[#E2DFD7] text-xs font-medium text-[#57151E] transition">
+          ${expanded ? "Weniger Farben anzeigen" : `+ ${total - visible} weitere Farben anzeigen`}
+        </button>`;
+    }
+
+    window.toggleModalColors = function() {
+      modalColorsExpanded = !modalColorsExpanded;
+      renderOrderModalColorOptions(getOrderedAvailableFilamentsForProduct(activeOrderProduct));
+    };
+
+    window.toggleCustomColors = function() {
+      customColorsExpanded = !customColorsExpanded;
+      renderCustomInStockChips();
+    };
+
     function renderOrderModalColorOptions(availableColors) {
       const box = document.getElementById("modalColorOptions");
       if (!box) return;
@@ -3257,9 +3349,12 @@
       if (help) {
         help.textContent = modalColorMode === "multi"
           ? "Jede ausgewählte Farbe wird auf jedem einzelnen Modell verwendet. Die Bestellmenge begrenzt die Farbauswahl nicht."
-          : `Verteile ${qty} Stück auf die Farben. Aktuell zugeteilt: ${allocated} von ${qty}.`;
+          : (qty === 1
+            ? "Tippe auf die Farbe, die du möchtest."
+            : `Verteile ${qty} Stück auf die Farben. Aktuell zugeteilt: ${allocated} von ${qty}.`);
       }
-      box.innerHTML = availableColors.map(f => {
+      const visibleColors = getVisibleColors(availableColors, selectedModalFilamentIds, modalColorsExpanded);
+      box.innerHTML = visibleColors.map(f => {
         const isSelected = selectedModalFilamentIds.includes(f.id);
         const colorQty = quantityById.get(f.id) || 0;
         const extraTag = formatSurchargeTag(getFilamentSurchargeForProduct(activeOrderProduct, f));
@@ -3273,7 +3368,7 @@
             <button type="button" onclick="toggleModalFilament('${safeId}')" aria-pressed="${isSelected ? "true" : "false"}" ${disabled ? "disabled" : ""}
               class="min-w-0 flex-1 flex items-center gap-2 text-left">
               <span class="relative w-10 h-10 rounded-full border border-black/20 shadow-sm shrink-0 inline-flex items-center justify-center" style="${getFilamentSwatchStyle(f)}">
-                ${isSelected ? `<span class="text-[10px] font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">${modalColorMode === "multi" ? "1×" : `${colorQty}×`}</span>` : ""}
+                ${isSelected ? `<span class="text-[10px] font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">${modalColorMode === "multi" || qty === 1 ? "✓" : `${colorQty}×`}</span>` : ""}
               </span>
               <span class="min-w-0 flex-1 flex flex-col justify-center">
                 <span class="text-[11px] leading-tight font-semibold break-words text-[#22211F]">${escapeHtml(f.name)}</span>
@@ -3281,7 +3376,7 @@
               </span>
               ${extraTag ? `<span class="text-[10px] leading-tight font-semibold text-[#57151E] shrink-0">${escapeHtml(extraTag)}</span>` : ""}
             </button>
-            ${isSelected && modalColorMode !== "multi" ? `
+            ${isSelected && modalColorMode !== "multi" && qty > 1 ? `
               <span class="flex items-center gap-1 shrink-0">
                 <button type="button" onclick="adjustModalFilamentQuantity('${safeId}', -1)" aria-label="${escapeHtml(f.name)} ein Stück weniger" class="w-7 h-7 rounded-full border border-[#D6D1C7] bg-white text-[#22211F] font-semibold disabled:opacity-30">−</button>
                 <span class="w-4 text-center text-xs font-semibold tabular-nums">${colorQty}</span>
@@ -3289,7 +3384,7 @@
               </span>` : ""}
           </div>
         `;
-      }).join("");
+      }).join("") + buildColorExpanderHtml(availableColors.length, visibleColors.length, modalColorsExpanded, "toggleModalColors");
     }
 
     function renderModalPriceGroups(selectedColors, distribution, qty, chosenSize) {
@@ -3357,6 +3452,13 @@
       const willOpen = info.classList.contains("hidden");
       info.classList.toggle("hidden", !willOpen);
       if (button) button.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    };
+
+    window.stepQuantity = function(inputId, delta) {
+      const input = document.getElementById(inputId);
+      const current = Number.parseInt(input.value, 10);
+      input.value = Math.max(1, Math.min(50, (Number.isInteger(current) ? current : 0) + delta));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
     };
 
     window.handleOrderQuantityChange = function(value) {
@@ -3433,6 +3535,7 @@
       selectedModalFilamentIds = [availableColors[0].id];
       modalFilamentQuantities = { [availableColors[0].id]: 1 };
       modalColorMode = "split";
+      modalColorsExpanded = false;
       selectedModalSizeIndex = 0;
 
       document.getElementById("modalCategory").textContent = activeOrderProduct.category;
@@ -3453,6 +3556,7 @@
       renderOrderModalColorOptions(availableColors);
       updateOrderTotal();
       document.getElementById("orderModal").classList.remove("hidden");
+      document.getElementById("orderModalPanel").scrollTop = 0;
       syncBodyScrollLock();
     };
 
@@ -3462,7 +3566,7 @@
       const chosenSize = getProductSizes(activeOrderProduct)[selectedModalSizeIndex] || getProductSizes(activeOrderProduct)[0];
       const basePrice = Number(chosenSize?.price ?? activeOrderProduct.price ?? 0);
       const qty = getModalOrderQuantity();
-      const qtyError = !Number.isInteger(qty) || qty < 1 || qty > 25;
+      const qtyError = !Number.isInteger(qty) || qty < 1 || qty > 50;
       let total = 0;
       const selectedColors = selectedModalFilamentIds
         .map(id => availableColors.find(f => f.id === id))
@@ -3482,7 +3586,11 @@
       }
 
       renderModalPriceGroups(selectedColors, distribution, qty, chosenSize);
+      document.getElementById("modalPriceDisplay").classList.toggle("hidden", qty <= 1);
       document.getElementById("orderTotalDisplay").textContent = formatPrice(total);
+      document.getElementById("orderTotalHint").textContent = qtyError
+        ? "Stückzahl 1 bis 50"
+        : (selectedColors.length === 0 ? "Farbe wählen" : (!allocationComplete ? `Noch ${qty - allocated} Stück verteilen` : "Gesamt"));
       const submitBtn = document.getElementById("confirmOrderBtn");
       if (submitBtn && !isSubmittingCatalogOrder) {
         submitBtn.disabled = qtyError || selectedColors.length === 0 || !allocationComplete;
@@ -3514,8 +3622,8 @@
         .map(id => availableColors.find(f => f.id === id))
         .filter(Boolean);
       qty = Number.parseInt(qtyInput?.value || "", 10);
-      if (!Number.isInteger(qty) || qty < 1 || qty > 25) {
-        showToast("Bitte eine Stückzahl zwischen 1 und 25 angeben.");
+      if (!Number.isInteger(qty) || qty < 1 || qty > 50) {
+        showToast("Bitte eine Stückzahl zwischen 1 und 50 angeben.");
         qtyInput?.focus();
         return;
       }
@@ -3630,9 +3738,8 @@
           ? `${filamentName}${surchargeNote}`
           : colorSelections.map(item => `${item.qty}x ${item.name} (${item.material})${item.surcharge ? ` (${formatSurchargeTag(item.surcharge)})` : ""}`).join(", ");
         const summaryText = [
-          `Hallo Dorian, neue Anfrage über ${STUDIO_CONFIG.shopName} (${refId}):`,
           `• Modell: ${orderPayload.productTitle}`,
-          `• Größe: ${orderPayload.sizeName} (${formatPrice(orderPayload.sizePrice)})`,
+          orderPayload.sizeName !== "Standard" ? `• Größe: ${orderPayload.sizeName} (${formatPrice(orderPayload.sizePrice)})` : null,
           `• Farbe & Material: ${colorDetail}`,
           `• Menge: ${qty}x`,
           `• Gesamtpreis: ${formatPrice(total)}`,
@@ -3640,14 +3747,14 @@
           comment ? `• Kommentar: ${comment}` : null
         ].filter(Boolean).join("\n");
 
-        openConfirmationModal(refId, summaryText, `Anfrage ${refId} – ${orderPayload.productTitle}`, "catalog");
+        openConfirmationModal(refId, summaryText, "catalog");
       } catch (err) {
         showToast("Fehler beim Senden: " + err.message);
       } finally {
         isSubmittingCatalogOrder = false;
         btn.disabled = false;
         btn.removeAttribute("aria-busy");
-        btn.textContent = "Verbindlich anfragen";
+        btn.textContent = "Anfrage senden";
       }
     };
 
@@ -3790,7 +3897,9 @@
       const help = document.getElementById("customColorHelp");
       if (help) help.textContent = customColorMode === "multi"
         ? "Jede ausgewählte Farbe wird auf jedem einzelnen Modell verwendet. Die Bestellmenge begrenzt die Farbauswahl nicht."
-        : `Verteile die Stückzahl auf die Farben. Aktuell zugeteilt: ${allocated} von ${getCustomOrderQuantity()}.`;
+        : (getCustomOrderQuantity() === 1 || selectedCustomFilamentIds.length === 0
+          ? "Tippe auf die Farbe, die du möchtest, oder lass „Nach Absprache“ ausgewählt."
+          : `Verteile die Stückzahl auf die Farben. Aktuell zugeteilt: ${allocated} von ${getCustomOrderQuantity()}.`);
       const noColorSelected = selectedCustomFilamentIds.length === 0;
       const flexibleCardHtml = `
         <button type="button" onclick="pickCustomColorById('')" aria-pressed="${noColorSelected ? "true" : "false"}"
@@ -3798,7 +3907,8 @@
           <span class="w-9 h-9 rounded-full border border-dashed border-[#6E6A63] bg-white flex items-center justify-center text-xs text-[#6E6A63] shrink-0">?</span>
           <span class="min-w-0 flex-1"><span class="block text-[11px] font-semibold text-[#22211F]">Nach Absprache</span><span class="block text-[10px] text-[#6E6A63]">Keine feste Farbe festgelegt</span></span>
         </button>`;
-      const filCardsHtml = inStockFils.map(f => {
+      const visibleFils = getVisibleColors(inStockFils, selectedCustomFilamentIds, customColorsExpanded);
+      const filCardsHtml = visibleFils.map(f => {
         const isSelected = selectedCustomFilamentIds.includes(f.id);
         const colorQty = quantityById.get(f.id) || 0;
         const extraTag = formatSurchargeTag(f.surcharge);
@@ -3810,15 +3920,16 @@
           <div class="min-w-0 flex items-center gap-2 p-2 rounded-xl border transition ${isSelected ? "col-span-2 border-[#22211F] bg-[#F7F6F2] shadow-sm" : "border-[#E2DFD7] bg-white"}">
             <button type="button" onclick="pickCustomColorById('${safeId}')" aria-pressed="${isSelected ? "true" : "false"}" class="min-w-0 flex-1 flex items-center gap-2 text-left">
               <span class="relative w-10 h-10 rounded-full border border-black/20 shadow-sm shrink-0 inline-flex items-center justify-center" style="${getFilamentSwatchStyle(f)}">
-                ${isSelected ? `<span class="text-[10px] font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">${customColorMode === "multi" ? "1×" : `${colorQty}×`}</span>` : ""}
+                ${isSelected ? `<span class="text-[10px] font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">${customColorMode === "multi" || getCustomOrderQuantity() === 1 ? "✓" : `${colorQty}×`}</span>` : ""}
               </span>
               <span class="min-w-0 flex-1 flex flex-col justify-center"><span class="block text-[11px] leading-tight font-semibold text-[#22211F]">${escapeHtml(f.name)}</span><span class="block text-[10px] leading-tight text-[#6E6A63] mt-0.5">${escapeHtml(f.material)}</span></span>
               ${extraTag ? `<span class="text-[10px] font-semibold text-[#57151E] shrink-0">${escapeHtml(extraTag)}</span>` : ""}
             </button>
-            ${isSelected && customColorMode !== "multi" ? `<span class="flex items-center gap-1 shrink-0"><button type="button" onclick="adjustCustomFilamentQuantity('${safeId}',-1)" aria-label="${escapeHtml(f.name)} ein Stück weniger" class="w-7 h-7 rounded-full border border-[#D6D1C7] bg-white text-[#22211F] font-semibold disabled:opacity-30">−</button><span class="w-4 text-center text-xs font-semibold tabular-nums">${colorQty}</span><button type="button" onclick="adjustCustomFilamentQuantity('${safeId}',1)" aria-label="${escapeHtml(f.name)} ein Stück mehr" class="w-7 h-7 rounded-full border border-[#D6D1C7] bg-white text-[#22211F] font-semibold disabled:opacity-30" ${canIncrement ? "" : "disabled"}>+</button></span>` : ""}
+            ${isSelected && customColorMode !== "multi" && getCustomOrderQuantity() > 1 ? `<span class="flex items-center gap-1 shrink-0"><button type="button" onclick="adjustCustomFilamentQuantity('${safeId}',-1)" aria-label="${escapeHtml(f.name)} ein Stück weniger" class="w-7 h-7 rounded-full border border-[#D6D1C7] bg-white text-[#22211F] font-semibold disabled:opacity-30">−</button><span class="w-4 text-center text-xs font-semibold tabular-nums">${colorQty}</span><button type="button" onclick="adjustCustomFilamentQuantity('${safeId}',1)" aria-label="${escapeHtml(f.name)} ein Stück mehr" class="w-7 h-7 rounded-full border border-[#D6D1C7] bg-white text-[#22211F] font-semibold disabled:opacity-30" ${canIncrement ? "" : "disabled"}>+</button></span>` : ""}
           </div>`;
       }).join("");
-      box.innerHTML = flexibleCardHtml + filCardsHtml;
+      box.innerHTML = flexibleCardHtml + filCardsHtml +
+        buildColorExpanderHtml(inStockFils.length, visibleFils.length, customColorsExpanded, "toggleCustomColors");
       updateCustomEmailTemplate();
     };
 
@@ -4031,7 +4142,6 @@
         detectPlatformBadge();
 
         const summaryText = [
-          `Hallo Dorian, neue Link-Anfrage über ${STUDIO_CONFIG.shopName} (${refId}):`,
           `• Modell-Link: ${modelUrl}`,
           `• Wunschfarbe / Material: ${filamentName}`,
           `• Stückzahl: ${qty}x`,
@@ -4039,14 +4149,14 @@
           comment ? `• Kommentar: ${comment}` : null
         ].filter(Boolean).join("\n");
 
-        openConfirmationModal(refId, summaryText, `Link-Anfrage ${refId} – Wunschmodell`, "link");
+        openConfirmationModal(refId, summaryText, "link");
       } catch (err) {
         console.error("Fehler beim Übermitteln der Link-Anfrage:", err);
         showToast("Fehler beim Senden: " + (err?.message || "Unbekannter Fehler"));
       } finally {
         isSubmittingCustomLink = false;
         btn.disabled = false;
-        btn.textContent = "Unverbindliches Angebot anfragen";
+        btn.textContent = "Anfrage senden";
       }
     };
 
@@ -4150,15 +4260,13 @@
         renderCustomInStockChips();
 
         const summaryText = [
-          `Hallo Dorian, ich habe meine 3D-Datei per E-Mail angefragt (${refId}):`,
-          `• Anfrageart: Eigene 3D-Datei (.stl / .step per E-Mail)`,
           `• Wunschfarbe / Material: ${filamentName}`,
           `• Stückzahl: ${qty}x`,
           `• Name: ${customerName} (${customerContact})`,
           comment ? `• Kommentar: ${comment}` : null
         ].filter(Boolean).join("\n");
 
-        openConfirmationModal(refId, summaryText, `3D-Datei Anfrage ${refId} – Wunschmodell`, "file");
+        openConfirmationModal(refId, summaryText, "file");
       } catch (err) {
         console.error("Fehler beim Erstellen des Anfragestatus:", err);
         showToast("Fehler beim Speichern: " + (err?.message || "Unbekannter Fehler"));
@@ -4174,41 +4282,20 @@
     updateCustomEmailTemplate();
 
     // =====================================================================
-    // BESTÄTIGUNGS-MODAL (WHATSAPP & E-MAIL)
+    // BESTÄTIGUNGS-MODAL
     // =====================================================================
-    function openConfirmationModal(refId, message, subject, requestType = "catalog") {
+    function openConfirmationModal(refId, summary, requestType = "catalog") {
+      const isFile = requestType === "file";
       document.getElementById("confRefId").textContent = refId;
-      document.getElementById("confPreviewText").textContent = message;
-
-      const titleEl = document.getElementById("confTitleText");
-      const descEl = document.getElementById("confDescriptionText");
-      if (titleEl) {
-        titleEl.textContent = "Deine Anfrage ist eingegangen";
-      }
-      if (descEl) {
-        if (requestType === "link") {
-          descEl.textContent = "Deine Link-Anfrage wurde direkt im Studio-System hinterlegt. Wir prüfen nun die Druck- und Umsetzbarkeit deines Modells und melden uns anschließend mit einem unverbindlichen Angebot bei dir. Eine Bezahlung ist aktuell noch nicht nötig – gedruckt wird erst nach deiner Freigabe. Den aktuellen Stand kannst du jederzeit unter „Anfragestatus“ verfolgen.";
-        } else if (requestType === "file") {
-          descEl.textContent = "Deine Bestätigung wurde hinterlegt und dein Anfragestatus wurde erstellt. Sobald deine E-Mail mit der 3D-Datei eingegangen ist, prüfen wir die Druck- und Umsetzbarkeit und melden uns mit einem unverbindlichen Angebot bei dir. Eine Bezahlung ist aktuell noch nicht nötig – gedruckt wird erst nach deiner Freigabe.";
-        } else {
-          descEl.textContent = "Deine Anfrage wurde direkt im Studio-System hinterlegt. Dein Modell wird schnellstmöglich nach Bestellung frisch gedruckt. Die Bezahlung erfolgt privat per PayPal (Freunde & Bekannte) oder in Bar (nicht über die Website).";
-        }
-      }
-
-      const encText = encodeURIComponent(message);
-      const encSubj = encodeURIComponent(subject);
-
-      document.getElementById("confWhatsappBtn").href =
-        `https://wa.me/${STUDIO_CONFIG.whatsappNumber}?text=${encText}`;
-      document.getElementById("confEmailBtn").href =
-        `mailto:${STUDIO_CONFIG.contactEmail}?subject=${encSubj}&body=${encText}`;
-
-      const emailBtn = document.getElementById("confEmailBtn");
-      const statusBtn = document.getElementById("confStatusBtn");
-      const isFileRequest = requestType === "file";
-      if (emailBtn) emailBtn.classList.toggle("hidden", isFileRequest);
-      if (statusBtn) statusBtn.classList.toggle("hidden", !isFileRequest);
-
+      document.getElementById("confPreviewText").textContent = summary;
+      document.getElementById("confNextStepText").textContent = isFile
+        ? "Hast du deine Datei schon per E-Mail geschickt?"
+        : "Du musst nichts weiter tun.";
+      document.getElementById("confDescriptionText").textContent = {
+        catalog: "Dein Modell wird schnellstmöglich frisch gedruckt. Bezahlt wird privat per PayPal (Freunde & Bekannte) oder bar.",
+        link: "Wir prüfen, ob sich dein Modell drucken lässt, und melden uns mit einem unverbindlichen Angebot. Gedruckt wird erst nach deiner Freigabe.",
+        file: "Falls ja, musst du nichts weiter tun: Wir prüfen sie und melden uns mit einem unverbindlichen Angebot. Falls nicht, schick sie bitte noch an " + STUDIO_CONFIG.contactEmail + "."
+      }[requestType];
       document.getElementById("confirmationModal").classList.remove("hidden");
       syncBodyScrollLock();
     }
@@ -4417,7 +4504,7 @@
           </div>
 
           <div class="text-xs text-[#6E6A63]">
-            ${o.sizeName ? `Größe: <strong class="text-[#22211F]">${escapeHtml(o.sizeName)}</strong> • ` : ""}Farbe: <strong class="text-[#22211F]">${escapeHtml(o.filamentName)}</strong>
+            ${o.sizeName && o.sizeName !== "Standard" ? `Größe: <strong class="text-[#22211F]">${escapeHtml(o.sizeName)}</strong> • ` : ""}Farbe: <strong class="text-[#22211F]">${escapeHtml(o.filamentName)}</strong>
             ${o.totalPrice ? ` • Gesamt: <strong class="text-[#22211F]">${formatPrice(o.totalPrice)}</strong>` : ""}
           </div>
 
@@ -4500,7 +4587,7 @@
       const matched = getMyOrders();
 
       if (matched.length === 0) {
-        box.innerHTML = `<p class="text-sm text-[#6E6A63]">Noch keine gespeicherten Anfragen auf diesem Gerät. Gib oben deine Bestellnummer ein, um den Status abzurufen.</p>`;
+        box.innerHTML = `<p class="text-sm text-[#6E6A63]">Noch keine gespeicherten Anfragen auf diesem Gerät. Gib oben deine Anfragenummer ein, um den Status abzurufen.</p>`;
         return;
       }
 
@@ -4510,12 +4597,12 @@
       box.innerHTML = [
         buildOrderFolderHtml({
           folderKey: "open",
-          title: "Offene Bestellungen",
+          title: "Offene Anfragen",
           count: openOrders.length,
           isExpanded: myOpenOrdersExpanded,
           toggleHandlerName: "toggleMyOrderFolder",
           cardsHtml: openOrders.map(renderMyOrderCard).join(""),
-          emptyText: "Aktuell keine offenen Bestellungen.",
+          emptyText: "Aktuell keine offenen Anfragen.",
           isAdminStyle: false
         }),
         buildOrderFolderHtml({
@@ -4525,7 +4612,7 @@
           isExpanded: myCompletedOrdersExpanded,
           toggleHandlerName: "toggleMyOrderFolder",
           cardsHtml: completedOrders.map(renderMyOrderCard).join(""),
-          emptyText: "Noch keine abgeschlossenen Bestellungen.",
+          emptyText: "Noch keine abgeschlossenen Anfragen.",
           isAdminStyle: false
         })
       ].join("");
@@ -4648,7 +4735,7 @@
       const isQuoteRequest = isLink || isFile;
       const typeBadgeLabel = isLink
         ? "MakerWorld / Thingiverse Link"
-        : (isFile ? "Eigene 3D-Datei (per E-Mail)" : "Katalog-Bestellung");
+        : (isFile ? "Eigene 3D-Datei (per E-Mail)" : "Katalog-Modell");
       const statusOptions = isQuoteRequest ? ADMIN_LINK_STATUSES : ADMIN_CATALOG_STATUSES;
       const finalStatuses = statusOptions.includes(o.status) ? statusOptions : [o.status, ...statusOptions];
       const history = getOrderStatusHistory(o);
@@ -4670,7 +4757,7 @@
                 ${isLink ? `<a href="${safeHttpUrl(o.modelUrl)}" target="_blank" rel="noopener noreferrer" class="underline break-all text-[#22211F]">${escapeHtml(o.modelUrl)} ↗</a>` : escapeHtml(o.productTitle || "Bestellung")}
               </h4>
               <p class="text-xs text-[#6E6A63] mt-1">
-                Stückzahl: <strong class="text-[#22211F]">${escapeHtml(orderQuantityLabel)}</strong> • Kunde: <strong class="text-[#22211F]">${escapeHtml(o.customerName)}</strong> (${escapeHtml(o.customerContact)}) • ${o.sizeName ? `Größe: <strong class="text-[#22211F]">${escapeHtml(o.sizeName)}</strong> • ` : ""}Farbe: <strong class="text-[#22211F]">${escapeHtml(o.filamentName)}</strong>
+                Stückzahl: <strong class="text-[#22211F]">${escapeHtml(orderQuantityLabel)}</strong> • Kunde: <strong class="text-[#22211F]">${escapeHtml(o.customerName)}</strong> (${escapeHtml(o.customerContact)}) • ${o.sizeName && o.sizeName !== "Standard" ? `Größe: <strong class="text-[#22211F]">${escapeHtml(o.sizeName)}</strong> • ` : ""}Farbe: <strong class="text-[#22211F]">${escapeHtml(o.filamentName)}</strong>
                 ${!isQuoteRequest ? ` • Summe: <strong class="text-[#22211F]">${formatPrice(o.totalPrice)}</strong>` : ""}
               </p>
               ${o.comment ? `<p class="text-xs text-[#22211F] bg-[#F7F6F2] px-3 py-2 rounded-xl mt-2 border border-[#E2DFD7]">Kommentar: ${escapeHtml(o.comment)}</p>` : ""}
@@ -4729,7 +4816,7 @@
     function renderAdminOrders() {
       const box = document.getElementById("adminOrdersList");
       if (allOrders.length === 0) {
-        box.innerHTML = `<div class="bg-white rounded-3xl p-8 border border-[#E2DFD7] text-center text-sm text-[#6E6A63]">Noch keine Bestellungen oder Link-Anfragen eingegangen.</div>`;
+        box.innerHTML = `<div class="bg-white rounded-3xl p-8 border border-[#E2DFD7] text-center text-sm text-[#6E6A63]">Noch keine Anfragen eingegangen.</div>`;
         return;
       }
 
@@ -4739,12 +4826,12 @@
       box.innerHTML = [
         buildOrderFolderHtml({
           folderKey: "open",
-          title: "Offene Bestellungen",
+          title: "Offene Anfragen",
           count: openOrders.length,
           isExpanded: adminOpenOrdersExpanded,
           toggleHandlerName: "toggleAdminOrderFolder",
           cardsHtml: openOrders.map(renderAdminOrderCard).join(""),
-          emptyText: "Aktuell keine offenen Bestellungen vorhanden.",
+          emptyText: "Aktuell keine offenen Anfragen vorhanden.",
           isAdminStyle: true
         }),
         buildOrderFolderHtml({
@@ -4754,7 +4841,7 @@
           isExpanded: adminCompletedOrdersExpanded,
           toggleHandlerName: "toggleAdminOrderFolder",
           cardsHtml: completedOrders.map(renderAdminOrderCard).join(""),
-          emptyText: "Noch keine abgeschlossenen Bestellungen vorhanden.",
+          emptyText: "Noch keine abgeschlossenen Anfragen vorhanden.",
           isAdminStyle: true
         })
       ].join("");
