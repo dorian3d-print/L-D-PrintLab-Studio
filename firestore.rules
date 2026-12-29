@@ -33,6 +33,7 @@ service cloud.firestore {
 
     // Öffentlicher Katalog
     match /products/{id}   { allow read: if true; allow write: if isAdmin(); }
+    match /product_images/{id} { allow read: if true; allow write: if isAdmin(); }
     match /filaments/{id}  { allow read: if true; allow write: if isAdmin(); }
     match /categories/{id} { allow read: if true; allow write: if isAdmin(); }
 

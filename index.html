@@ -14,7 +14,6 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F8ECEB'/%3E%3Cpolygon points='32,6 54,19 54,45 32,58 10,45 10,19' fill='none' stroke='%2357151E' stroke-width='1.8'/%3E%3Cpolygon points='14,19 20,16 20,39 32,46 32,52 14,42' fill='%2357151E'/%3E%3Crect x='29.5' y='11' width='5' height='42' fill='%23C9838A'/%3E%3Cpath d='M34.5 16C44.5 16 49.5 23 49.5 32C49.5 41 44.5 48 34.5 48V43C41.5 43 45 38 45 32C45 26 41.5 21 34.5 21Z' fill='%2357151E'/%3E%3Ctext x='32' y='38' fill='%23430E16' font-family='Georgia,serif' font-size='20' text-anchor='middle'%3E%26amp;%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23F8ECEB'/%3E%3Cpolygon points='32,6 54,19 54,45 32,58 10,45 10,19' fill='none' stroke='%2357151E' stroke-width='1.8'/%3E%3Cpolygon points='14,19 20,16 20,39 32,46 32,52 14,42' fill='%2357151E'/%3E%3Crect x='29.5' y='11' width='5' height='42' fill='%23C9838A'/%3E%3Cpath d='M34.5 16C44.5 16 49.5 23 49.5 32C49.5 41 44.5 48 34.5 48V43C41.5 43 45 38 45 32C45 26 41.5 21 34.5 21Z' fill='%2357151E'/%3E%3Ctext x='32' y='38' fill='%23430E16' font-family='Georgia,serif' font-size='20' text-anchor='middle'%3E%26amp;%3C/text%3E%3C/svg%3E" />
 
-  <script src="https://cdn.tailwindcss.com"></script>
   <style>
     /* Verhindert iOS-Tap-Verzögerungen und stabilisiert die Touch-Bedienung. */
     button, [role="button"] { touch-action: manipulation; }
@@ -131,6 +130,9 @@
       box-shadow: 0 2px 6px rgba(87, 21, 30, 0.35);
     }
   </style>
+  <!-- Fertig erzeugtes Tailwind-CSS. Nach neuen Tailwind-Klassen in dieser Datei neu erzeugen:
+       echo "@tailwind base;@tailwind components;@tailwind utilities;" | npx tailwindcss@3.4.17 -i - -o tailwind.css --content index.html --minify -->
+  <link rel="stylesheet" href="tailwind.css" />
 </head>
 <body class="min-h-screen flex flex-col selection:bg-[#8C7765]/20">
 
@@ -606,6 +608,7 @@
                 Beispieldaten laden
               </button>
             </div>
+            <button type="button" id="optimizeImagesBtn" onclick="optimizeProductImages()" class="hidden w-full py-2.5 px-4 rounded-full bg-[#57151E] hover:bg-[#6E1D28] text-white text-xs font-medium transition">Fotos für schnelleres Laden optimieren</button>
             <div id="adminProductsList" class="divide-y divide-[#E2DFD7]"></div>
           </div>
         </div>
@@ -1562,7 +1565,7 @@
     import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import {
       getFirestore, collection, doc, addDoc, setDoc, updateDoc, deleteDoc,
-      onSnapshot, query, orderBy, runTransaction, writeBatch, getDoc, getDocs
+      onSnapshot, query, orderBy, runTransaction, writeBatch, getDoc, getDocs, deleteField
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
     const isCloudConfigured = FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== "DEIN_API_KEY";
@@ -2211,7 +2214,79 @@
       return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
     }
 
+    // Fotos in Originalgröße liegen in der Sammlung 'product_images' (gleiche Dokument-ID wie das Modell).
+    // Das Modell selbst enthält nur kleine Vorschaubilder ('thumbs'), damit der Katalog schnell lädt.
+    const fullImageCache = new Map(); // Modell-ID -> { version, promise, images }
+
+    function hasSeparateImages(product) {
+      return Array.isArray(product?.thumbs) && product.thumbs.length > 0;
+    }
+
+    function loadFullProductImages(product) {
+      if (!hasSeparateImages(product)) return Promise.resolve(getProductImages(product));
+      const cached = fullImageCache.get(product.id);
+      if (cached && cached.version === product.imagesVersion) return cached.promise;
+      const entry = { version: product.imagesVersion, images: null };
+      entry.promise = getDoc(doc(db, "product_images", product.id)).then(snap => {
+        const images = snap.exists() ? snap.data().images : null;
+        if (!Array.isArray(images) || images.length === 0) throw new Error("Fotos wurden nicht gefunden.");
+        entry.images = images;
+        return images;
+      }).catch(err => {
+        if (fullImageCache.get(product.id) === entry) fullImageCache.delete(product.id);
+        throw err;
+      });
+      fullImageCache.set(product.id, entry);
+      return entry.promise;
+    }
+
+    // Tauscht Vorschaubilder einer sichtbaren Galerie gegen die Originalfotos aus.
+    function upgradeGalleryImages(galleryId) {
+      const product = products.find(p => p.id === String(galleryId).replace(/^modal-/, ""));
+      const gallery = window._galleryRegistry[galleryId];
+      if (!product || !gallery || gallery.isFull || !hasSeparateImages(product)) return;
+      loadFullProductImages(product).then(images => {
+        const current = window._galleryRegistry[galleryId];
+        if (!current || current.images.length !== images.length) return;
+        current.isFull = true;
+        current.images.splice(0, images.length, ...images);
+        document.querySelectorAll(`[data-gallery="${galleryId}"] img`).forEach((img, idx) => {
+          if (images[idx] && img.src !== images[idx]) img.src = images[idx];
+        });
+        const lightbox = document.getElementById("imageLightboxModal");
+        if (lbImages === current.images && lightbox && !lightbox.classList.contains("hidden")) {
+          document.getElementById("lightboxImg").src = lbImages[lbIndex];
+        }
+      }).catch(err => console.warn("Originalfotos konnten nicht geladen werden:", err));
+    }
+
+    function resizeDataUrl(src, maxDim, quality) {
+      if (!/^data:image\/(jpeg|png|webp)/.test(src)) return Promise.resolve(src);
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Foto konnte nicht verkleinert werden."));
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.src = src;
+      });
+    }
+
+    // Titelbild in Kachelgröße, weitere Fotos als kleine Platzhalter bis das Original geladen ist.
+    function createThumbs(images) {
+      return Promise.all(images.map((src, idx) => idx === 0 ? resizeDataUrl(src, 800, 0.7) : resizeDataUrl(src, 320, 0.55)));
+    }
+
     function getProductImages(product) {
+      if (hasSeparateImages(product)) {
+        const cached = fullImageCache.get(product.id);
+        return cached?.images && cached.version === product.imagesVersion ? cached.images : product.thumbs;
+      }
       if (Array.isArray(product.images) && product.images.length > 0) {
         return product.images;
       }
@@ -2225,7 +2300,7 @@
     // BILDER-KARUSSELL (SWIPE + PAGINATION-PUNKTE + VOLLBILD-KLICK)
     // =====================================================================
     function buildImageCarouselHtml(galleryId, images, altTitle, showCategoryBadge = "", extraClass = "") {
-      window._galleryRegistry[galleryId] = { images, title: altTitle };
+      window._galleryRegistry[galleryId] = { images: [...images], title: altTitle };
 
       const zoomHintBadge = `
         <button type="button" aria-label="Vollbild & Zoom öffnen"
@@ -2240,7 +2315,7 @@
 
       if (images.length <= 1) {
         return `
-          <div onclick="openImageLightbox('${galleryId}', 0)" class="relative aspect-[4/3] bg-[#EFECE6] overflow-hidden cursor-zoom-in group ${extraClass}">
+          <div data-gallery="${galleryId}" onclick="openImageLightbox('${galleryId}', 0)" class="relative aspect-[4/3] bg-[#EFECE6] overflow-hidden cursor-zoom-in group ${extraClass}">
             <img src="${images[0]}" alt="${escapeHtml(altTitle)}" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
             ${showCategoryBadge ? `
               <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/90 backdrop-blur-sm text-[#22211F] text-[11px] font-medium border border-[#E2DFD7] pointer-events-none">
@@ -2254,7 +2329,7 @@
 
       return `
         <div class="relative aspect-[4/3] bg-[#EFECE6] overflow-hidden group ${extraClass}">
-          <div id="carousel-${galleryId}" onscroll="updateCarouselDots('${galleryId}', ${images.length})"
+          <div id="carousel-${galleryId}" data-gallery="${galleryId}" onscroll="updateCarouselDots('${galleryId}', ${images.length})"
             onpointerdown="delete this.dataset.targetIndex" ontouchstart="delete this.dataset.targetIndex"
             class="flex w-full h-full overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar"
             style="touch-action: pan-x pan-y;">
@@ -2304,6 +2379,7 @@
     };
 
     window.updateCarouselDots = function(galleryId, total) {
+      upgradeGalleryImages(galleryId);
       const el = document.getElementById("carousel-" + galleryId);
       const dotsWrap = document.getElementById("dots-" + galleryId);
       if (!el || !dotsWrap || !el.clientWidth) return;
@@ -2429,6 +2505,7 @@
       if (!entry || !entry.images || entry.images.length === 0) return;
 
       lbImages = entry.images;
+      upgradeGalleryImages(galleryId);
       lbIndex = Math.max(0, Math.min(lbImages.length - 1, startIndex));
       document.getElementById("lightboxTitle").textContent = entry.title || "Modellansicht";
 
@@ -3368,6 +3445,7 @@
       const imgs = getProductImages(activeOrderProduct);
       document.getElementById("modalImageGalleryWrapper").innerHTML =
         buildImageCarouselHtml("modal-" + activeOrderProduct.id, imgs, activeOrderProduct.title, "", "rounded-2xl");
+      upgradeGalleryImages("modal-" + activeOrderProduct.id);
 
       renderOrderModalSizeOptions();
       renderOrderModalColorOptions(availableColors);
@@ -5184,6 +5262,8 @@
 
       try {
         const existing = editId ? products.find(p => p.id === editId) : null;
+        // Ohne ausgewählte Fotos bleiben beim Bearbeiten die bisherigen unverändert.
+        const keepExistingImages = uploadedImagesList.length === 0 && Boolean(existing);
         const finalImages = uploadedImagesList.length > 0
           ? [...uploadedImagesList]
           : (existing ? getProductImages(existing) : [createPlaceholderGraphic(title)]);
@@ -5204,23 +5284,32 @@
           filamentIds,
           defaultFilamentId,
           filamentSurcharges,
-          images: finalImages,
           ...(typeof preservedOrNewOrder === "number" ? { order: preservedOrNewOrder } : {}),
           createdAt: (existing && existing.createdAt) ? existing.createdAt : Date.now()
         };
 
         if (isCloudConfigured) {
-          if (editId) {
-            await setDoc(doc(db, "products", editId), payload, { merge: true });
+          const productRef = editId ? doc(db, "products", editId) : doc(collection(db, "products"));
+          const batch = writeBatch(db);
+          if (keepExistingImages) {
+            batch.set(productRef, payload, { merge: true });
           } else {
-            await addDoc(collection(db, "products"), payload);
+            batch.set(productRef, {
+              ...payload,
+              thumbs: await createThumbs(finalImages),
+              imagesVersion: Date.now(),
+              images: deleteField(),
+              imageData: deleteField()
+            }, { merge: true });
+            batch.set(doc(db, "product_images", productRef.id), { images: finalImages });
           }
+          await batch.commit();
         } else {
           if (editId) {
             const idx = products.findIndex(p => p.id === editId);
-            if (idx > -1) products[idx] = { id: editId, ...payload };
+            if (idx > -1) products[idx] = { id: editId, ...payload, images: finalImages };
           } else {
-            products.unshift({ id: "prod-" + Date.now(), ...payload });
+            products.unshift({ id: "prod-" + Date.now(), ...payload, images: finalImages });
           }
           syncDemoStorage();
         }
@@ -5235,9 +5324,28 @@
       }
     };
 
-    window.editProduct = function(prodId) {
+    let productEditRequest = 0;
+    window.editProduct = async function(prodId) {
       const p = products.find(x => x.id === prodId);
       if (!p) return;
+
+      // Erst die Originalfotos laden, damit nie Vorschaubilder als Original gespeichert werden.
+      const request = ++productEditRequest;
+      let fullImages = [];
+      if (hasSeparateImages(p)) {
+        try {
+          fullImages = await loadFullProductImages(p);
+        } catch (err) {
+          console.error("Fotos zum Bearbeiten konnten nicht geladen werden:", err);
+          showToast("Fotos konnten nicht geladen werden. Bitte Verbindung prüfen und erneut versuchen.");
+          return;
+        }
+        if (request !== productEditRequest) return;
+      } else if (Array.isArray(p.images) && p.images.length > 0) {
+        fullImages = p.images;
+      } else if (p.imageData) {
+        fullImages = [p.imageData];
+      }
 
       document.getElementById("editProductId").value = p.id;
       document.getElementById("productFormTitle").textContent = "Modell bearbeiten";
@@ -5249,9 +5357,7 @@
       setProductSizeRows(getProductSizes(p));
       document.getElementById("prodDescription").value = p.description || "";
 
-      uploadedImagesList = Array.isArray(p.images) && p.images.length > 0
-        ? [...p.images]
-        : (p.imageData ? [p.imageData] : []);
+      uploadedImagesList = [...fullImages];
       renderUploadedImagesPreview();
 
       const assignedIds = p.filamentIds || [];
@@ -5279,6 +5385,7 @@
     };
 
     window.resetProductForm = function() {
+      productEditRequest++;
       document.getElementById("productAdminForm").reset();
       document.getElementById("editProductId").value = "";
       document.getElementById("productFormTitle").textContent = "Neues 3D-Modell einstellen";
@@ -5300,7 +5407,10 @@
       if (!confirm("Dieses 3D-Modell wirklich aus dem Katalog entfernen?")) return;
       try {
         if (isCloudConfigured) {
-          await deleteDoc(doc(db, "products", prodId));
+          const batch = writeBatch(db);
+          batch.delete(doc(db, "products", prodId));
+          batch.delete(doc(db, "product_images", prodId));
+          await batch.commit();
         } else {
           products = products.filter(p => p.id !== prodId);
           syncDemoStorage();
@@ -5309,6 +5419,46 @@
       } catch (err) {
         console.error("Fehler beim Entfernen des Modells:", err);
         showToast("Entfernen fehlgeschlagen: " + (err?.message || "Bitte erneut versuchen"));
+      }
+    };
+
+    // Einmalige Umstellung älterer Modelle: Originalfotos auslagern, Vorschaubilder erzeugen.
+    // Je Modell werden beide Änderungen gemeinsam gespeichert; es geht kein Foto verloren.
+    function getProductsWithInlineImages() {
+      return products.filter(p => !hasSeparateImages(p) && (p.imageData || (Array.isArray(p.images) && p.images.length > 0)));
+    }
+
+    let isOptimizingImages = false;
+    window.optimizeProductImages = async function() {
+      if (isOptimizingImages || !isCloudConfigured) return;
+      isOptimizingImages = true;
+      const btn = document.getElementById("optimizeImagesBtn");
+      const pendingIds = getProductsWithInlineImages().map(p => p.id);
+      btn.disabled = true;
+      try {
+        for (const [idx, id] of pendingIds.entries()) {
+          btn.textContent = `Foto-Umstellung läuft … ${idx + 1} / ${pendingIds.length}`;
+          const productRef = doc(db, "products", id);
+          await runTransaction(db, async transaction => {
+            const snap = await transaction.get(productRef);
+            if (!snap.exists() || hasSeparateImages(snap.data())) return;
+            const images = getProductImages({ id, ...snap.data() });
+            const thumbs = await createThumbs(images);
+            transaction.set(doc(db, "product_images", id), { images });
+            transaction.update(productRef, { thumbs, imagesVersion: Date.now(), images: deleteField(), imageData: deleteField() });
+          });
+        }
+        showToast("Fertig! Der Katalog lädt jetzt deutlich schneller.");
+      } catch (err) {
+        console.error("Fehler bei der Foto-Umstellung:", err);
+        showToast(err?.code === "permission-denied"
+          ? "Keine Berechtigung. Bitte zuerst die neuen Datenbank-Regeln veröffentlichen."
+          : "Umstellung unterbrochen. Deine Fotos sind unverändert vorhanden, bitte erneut versuchen.");
+      } finally {
+        isOptimizingImages = false;
+        btn.disabled = false;
+        btn.textContent = "Fotos für schnelleres Laden optimieren";
+        renderAdminProductsList();
       }
     };
 
@@ -5352,6 +5502,8 @@
       const sortedProducts = sortProducts(products);
       document.getElementById("adminProdCount").textContent = sortedProducts.length;
       document.getElementById("seedBtn").classList.toggle("hidden", sortedProducts.length > 0);
+      document.getElementById("optimizeImagesBtn").classList.toggle("hidden",
+        !isOptimizingImages && (!isCloudConfigured || getProductsWithInlineImages().length === 0));
       const box = document.getElementById("adminProductsList");
 
       if (sortedProducts.length === 0) {
