@@ -18,7 +18,7 @@ service cloud.firestore {
     // Gemeinsame Prüfung für neue Anfragen und ihren öffentlichen Status
     function isNewRequest(d) {
       return d.refId is string && d.refId.matches('^#LP-[A-Z0-9-]{4,40}$')
-        && d.type in ['catalog', 'link', 'file']
+        && d.type in ['catalog', 'link', 'file', 'idea']
         && d.status == 'Neu eingegangen'
         && d.statusHistory is list && d.statusHistory.size() == 1
         && d.qty is int && d.qty >= 1 && d.qty <= 50

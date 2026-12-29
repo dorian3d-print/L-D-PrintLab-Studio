@@ -262,25 +262,33 @@
 
     <!-- TAB 2: WUNSCHMODELL PER LINK ODER EIGENER 3D-DATEI (PER E-MAIL) -->
     <section id="view-custom-link" class="hidden max-w-3xl mx-auto space-y-5">
-      <!-- Auswahlfelder: Per Modell-Link oder Eigene 3D-Datei (unabhängig voneinander) -->
-      <div class="bg-white rounded-3xl p-2 border border-[#E2DFD7] shadow-sm grid grid-cols-2 gap-1.5" role="tablist" aria-label="Anfrageart für Wunschmodell">
+      <!-- Auswahlfelder: Modell-Link, eigene 3D-Datei oder eigene Idee -->
+      <div class="bg-white rounded-3xl p-2 border border-[#E2DFD7] shadow-sm grid grid-cols-3 gap-1.5" role="tablist" aria-label="Anfrageart für Wunschmodell">
         <button type="button" id="customModeBtnLink" role="tab" aria-selected="true" onclick="setCustomRequestMode('link')"
-          class="w-full py-3 px-2.5 sm:px-4 rounded-2xl text-xs sm:text-sm font-semibold bg-[#22211F] text-white transition flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap">
+          class="w-full py-2.5 sm:py-3 px-1 sm:px-4 rounded-2xl text-xs sm:text-sm font-semibold bg-[#22211F] text-white transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer whitespace-nowrap">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
           </svg>
-          <span>Per Modell-Link</span>
+          <span>Modell-Link</span>
         </button>
         <button type="button" id="customModeBtnFile" role="tab" aria-selected="false" onclick="setCustomRequestMode('file')"
-          class="w-full py-3 px-2.5 sm:px-4 rounded-2xl text-xs sm:text-sm font-semibold text-[#6E6A63] hover:bg-[#EFECE6] hover:text-[#22211F] transition flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap">
+          class="w-full py-2.5 sm:py-3 px-1 sm:px-4 rounded-2xl text-xs sm:text-sm font-semibold text-[#6E6A63] hover:bg-[#EFECE6] hover:text-[#22211F] transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer whitespace-nowrap">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
           </svg>
           <span>Eigene 3D-Datei</span>
         </button>
+        <button type="button" id="customModeBtnIdea" role="tab" aria-selected="false" onclick="setCustomRequestMode('idea')"
+          class="w-full py-2.5 sm:py-3 px-1 sm:px-4 rounded-2xl text-xs sm:text-sm font-semibold text-[#6E6A63] hover:bg-[#EFECE6] hover:text-[#22211F] transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer whitespace-nowrap">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 18h6M10 21.5h4M8.5 15a6.5 6.5 0 117 0c-.6.4-1 1-1 1.7V18h-5v-1.3c0-.7-.4-1.3-1-1.7z" />
+          </svg>
+          <span>Eigene Idee</span>
+        </button>
       </div>
 
       <div class="bg-white rounded-3xl p-6 sm:p-8 border border-[#E2DFD7] shadow-sm space-y-6">
+        <div>
         <!-- Kopfbereich: Modus 1 (Per Link) -->
         <div id="customHeaderLink" class="space-y-2">
           <span class="inline-block px-3 py-1 rounded-full bg-[#EFECE6] text-[#57151E] text-[11px] font-semibold uppercase tracking-wider">
@@ -301,6 +309,26 @@
           <p class="text-sm text-[#6E6A63] leading-relaxed">
             Du hast bereits eine eigene <strong class="font-semibold text-[#22211F]">.stl</strong>- oder <strong class="font-semibold text-[#22211F]">.step</strong>-Datei? Wähle von oben nach unten zuerst die Stückzahl, dann deine Wunschfarbe und anschließend deine Kontaktdaten aus – ganz unten wird daraus automatisch deine fertige E-Mail-Vorlage erstellt, mit der du uns deine Datei direkt an <a href="mailto:dorian3d-print@web.de" class="font-semibold text-[#57151E] underline">dorian3d-print@web.de</a> senden kannst. Anschließend kannst du deine Anfrage direkt bestätigen, um deinen Anfragestatus zu erstellen.
           </p>
+        </div>
+
+        <!-- Kopfbereich: Modus 3 (Eigene Idee) -->
+        <div id="customHeaderIdea" class="hidden space-y-4">
+          <div class="space-y-2">
+            <span class="inline-block px-3 py-1 rounded-full bg-[#EFECE6] text-[#57151E] text-[11px] font-semibold uppercase tracking-wider">
+              Für dich entworfen
+            </span>
+            <h2 class="font-display text-2xl font-bold text-[#22211F]">Du hast ein Problem? Wir entwerfen die Lösung.</h2>
+            <p class="text-sm text-[#6E6A63] leading-relaxed">
+              Etwas ist kaputt, passt nicht oder gibt es so nicht zu kaufen? Beschreib uns einfach, was du brauchst. Du musst kein fertiges Modell haben – das erstellen wir für dich.
+            </p>
+          </div>
+          <ol class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs text-[#6E6A63] leading-relaxed">
+            <li class="flex sm:block gap-3 p-3.5 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7]"><strong class="font-display text-base leading-tight text-[#57151E]">1</strong><span class="sm:block sm:mt-1"><strong class="block text-[#22211F]">Idee beschreiben</strong>Ein paar Sätze genügen.</span></li>
+            <li class="flex sm:block gap-3 p-3.5 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7]"><strong class="font-display text-base leading-tight text-[#57151E]">2</strong><span class="sm:block sm:mt-1"><strong class="block text-[#22211F]">Gemeinsam absprechen</strong>Wir melden uns und klären Details, Aufwand und Preis.</span></li>
+            <li class="flex sm:block gap-3 p-3.5 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7]"><strong class="font-display text-base leading-tight text-[#57151E]">3</strong><span class="sm:block sm:mt-1"><strong class="block text-[#22211F]">Entwurf &amp; Druck</strong>Los geht es erst, wenn du zustimmst.</span></li>
+          </ol>
+        </div>
+
         </div>
 
         <!-- Direktlinks zu MakerWorld & Thingiverse (nur im Link-Modus sichtbar) -->
@@ -338,8 +366,15 @@
             </div>
           </div>
 
+          <!-- 1b. Beschreibung der Idee (nur im Ideen-Modus sichtbar) -->
+          <div id="customIdeaFieldBlock" class="hidden">
+            <label for="customIdeaText" class="block text-xs font-semibold text-[#22211F] mb-1.5">Was möchtest du lösen? *</label>
+            <textarea id="customIdeaText" required disabled maxlength="3000" rows="6" placeholder="z. B. An meinem Regal ist ein Halter abgebrochen, den es nicht mehr zu kaufen gibt. Er ist etwa 4 cm breit und muss ein Glasbrett tragen." class="w-full min-h-[9rem] px-4 py-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-base sm:text-sm leading-relaxed focus:bg-white focus:outline-none focus:border-[#57151E]"></textarea>
+            <p class="text-xs text-[#6E6A63] mt-1.5 leading-relaxed">Hilfreich, wenn du es schon weißt: ungefähre Maße, wo es eingesetzt wird und wie viele Stück du brauchst. Fotos oder Skizzen kannst du uns schicken, sobald wir uns bei dir melden.</p>
+          </div>
+
           <!-- 2. Stückzahl vor der Farbauswahl -->
-          <div>
+          <div id="customQtyBlock">
             <label for="customQty" class="block text-xs font-semibold text-[#22211F] mb-1.5">Stückzahl</label>
             <div class="flex items-center gap-2">
             <button type="button" onclick="stepQuantity('customQty', -1)" aria-label="Ein Stück weniger" class="w-11 h-11 shrink-0 rounded-full border border-[#D6D1C7] bg-white hover:bg-[#EFECE6] text-lg font-semibold text-[#22211F] transition">−</button>
@@ -349,7 +384,7 @@
           </div>
 
           <!-- 3. Farbwahl ohne Freitextfeld -->
-          <div class="space-y-2.5">
+          <div id="customColorBlock" class="space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <label class="block text-xs font-semibold text-[#22211F]">Gewünschte Farbe / Material auswählen</label>
               <button type="button" onclick="openFilamentGuideModal()" class="inline-flex items-center gap-1 text-[11px] font-medium text-[#57151E] hover:underline shrink-0">
@@ -387,7 +422,7 @@
           </div>
 
           <!-- 4. Kommentar / Sonderwunsch -->
-          <div>
+          <div id="customNotesBlock">
             <label for="customNotes" class="block text-xs font-semibold text-[#22211F] mb-1.5">Kommentar / Sonderwunsch (optional)</label>
             <textarea id="customNotes" maxlength="1000" rows="3" oninput="updateCustomEmailTemplate()" placeholder="z. B. Besondere Größe, Farbwünsche bei Mehrfarbdruck, Einsatzbereich oder Wunsch nach Versand" class="w-full min-h-[5.5rem] px-4 py-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-base sm:text-sm leading-relaxed focus:bg-white focus:outline-none focus:border-[#57151E]"></textarea>
           </div>
@@ -450,8 +485,8 @@
 
           <!-- 6. Hinweise für Wunschmodell -->
           <div class="p-3.5 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7] space-y-1.5 text-xs text-[#6E6A63] leading-relaxed">
-            <p><strong class="text-[#22211F]">Hinweis zum Druckbild:</strong> Farbe und Aussehen des fertigen 3D-Drucks können minimal von digitalen Vorschaubildern abweichen.</p>
             <p><strong class="text-[#22211F]">Fertigung &amp; Zahlung:</strong> Das Modell wird nach deiner Freigabe schnellstmöglich frisch gedruckt. Eine Zahlung über die Website ist nicht möglich – die Bezahlung erfolgt privat per PayPal (Freunde &amp; Bekannte) oder in Bar.</p>
+            <p id="customPrintHint"><strong class="text-[#22211F]">Hinweis zum Druckbild:</strong> Farbe und Aussehen des fertigen 3D-Drucks können minimal von digitalen Vorschaubildern abweichen.</p>
           </div>
         </form>
       </div>
@@ -3806,43 +3841,37 @@
     }
 
     window.setCustomRequestMode = function(mode) {
-      customRequestMode = mode === "file" ? "file" : "link";
+      customRequestMode = ["file", "idea"].includes(mode) ? mode : "link";
+      const isLinkMode = customRequestMode === "link";
       const isFileMode = customRequestMode === "file";
+      const isIdeaMode = customRequestMode === "idea";
 
-      const btnLink = document.getElementById("customModeBtnLink");
-      const btnFile = document.getElementById("customModeBtnFile");
-      if (btnLink && btnFile) {
-        if (isFileMode) {
-          btnFile.classList.add("bg-[#22211F]", "text-white");
-          btnFile.classList.remove("text-[#6E6A63]", "hover:bg-[#EFECE6]", "hover:text-[#22211F]");
-          btnFile.setAttribute("aria-selected", "true");
-          btnLink.classList.remove("bg-[#22211F]", "text-white");
-          btnLink.classList.add("text-[#6E6A63]", "hover:bg-[#EFECE6]", "hover:text-[#22211F]");
-          btnLink.setAttribute("aria-selected", "false");
-        } else {
-          btnLink.classList.add("bg-[#22211F]", "text-white");
-          btnLink.classList.remove("text-[#6E6A63]", "hover:bg-[#EFECE6]", "hover:text-[#22211F]");
-          btnLink.setAttribute("aria-selected", "true");
-          btnFile.classList.remove("bg-[#22211F]", "text-white");
-          btnFile.classList.add("text-[#6E6A63]", "hover:bg-[#EFECE6]", "hover:text-[#22211F]");
-          btnFile.setAttribute("aria-selected", "false");
-        }
-      }
+      [["customModeBtnLink", isLinkMode], ["customModeBtnFile", isFileMode], ["customModeBtnIdea", isIdeaMode]].forEach(([id, active]) => {
+        const btn = document.getElementById(id);
+        ["bg-[#22211F]", "text-white"].forEach(cls => btn.classList.toggle(cls, active));
+        ["text-[#6E6A63]", "hover:bg-[#EFECE6]", "hover:text-[#22211F]"].forEach(cls => btn.classList.toggle(cls, !active));
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
 
-      const headerLink = document.getElementById("customHeaderLink");
-      const headerFile = document.getElementById("customHeaderFile");
-      const platformLinks = document.getElementById("customPlatformLinks");
-      const urlBlock = document.getElementById("customUrlFieldBlock");
-      const urlInput = document.getElementById("customModelUrl");
-      const linkSubmitWrap = document.getElementById("customLinkSubmitWrap");
-      const emailSection = document.getElementById("customEmailTemplateSection");
-      if (headerLink) headerLink.classList.toggle("hidden", isFileMode);
-      if (headerFile) headerFile.classList.toggle("hidden", !isFileMode);
-      if (platformLinks) platformLinks.classList.toggle("hidden", isFileMode);
-      if (urlBlock) urlBlock.classList.toggle("hidden", isFileMode);
-      if (urlInput) { urlInput.required = !isFileMode; urlInput.disabled = isFileMode; }
-      if (linkSubmitWrap) linkSubmitWrap.classList.toggle("hidden", isFileMode);
-      if (emailSection) emailSection.classList.toggle("hidden", !isFileMode);
+      Object.entries({
+        customHeaderLink: isLinkMode,
+        customHeaderFile: isFileMode,
+        customHeaderIdea: isIdeaMode,
+        customPlatformLinks: isLinkMode,
+        customUrlFieldBlock: isLinkMode,
+        customIdeaFieldBlock: isIdeaMode,
+        customQtyBlock: !isIdeaMode,
+        customColorBlock: !isIdeaMode,
+        customNotesBlock: !isIdeaMode,
+        customPrintHint: !isIdeaMode,
+        customLinkSubmitWrap: !isFileMode,
+        customEmailTemplateSection: isFileMode
+      }).forEach(([id, visible]) => document.getElementById(id).classList.toggle("hidden", !visible));
+
+      // Ausgeblendete Felder dürfen das Absenden nicht blockieren.
+      document.getElementById("customModelUrl").disabled = !isLinkMode;
+      document.getElementById("customIdeaText").disabled = !isIdeaMode;
+      document.getElementById("customQty").disabled = isIdeaMode;
       if (isFileMode) updateCustomEmailTemplate();
     };
 
@@ -4053,6 +4082,10 @@
         await window.submitCustomFileRequest();
         return;
       }
+      if (customRequestMode === "idea") {
+        await submitCustomIdeaRequest(e.target);
+        return;
+      }
 
       const btn = document.getElementById("customSubmitBtn");
       if (isSubmittingCustomLink || btn?.disabled) return;
@@ -4159,6 +4192,70 @@
         btn.textContent = "Anfrage senden";
       }
     };
+
+    // Eigene Idee: Es gibt noch kein Modell. Menge, Farbe und Preis werden gemeinsam abgesprochen.
+    // Die Beschreibung steht nur in der geschützten Anfrage, nicht im öffentlichen Status.
+    async function submitCustomIdeaRequest(form) {
+      const btn = document.getElementById("customSubmitBtn");
+      if (isSubmittingCustomLink || btn.disabled) return;
+
+      const ideaText = document.getElementById("customIdeaText").value.trim();
+      const customerName = document.getElementById("customCustomerName").value.trim();
+      const customerContact = document.getElementById("customCustomerContact").value.trim();
+      if (!ideaText) {
+        showToast("Bitte beschreibe kurz, was du brauchst.");
+        document.getElementById("customIdeaText").focus();
+        return;
+      }
+      if (!customerName || !customerContact) {
+        showToast("Bitte Name und Kontaktmöglichkeit vollständig ausfüllen.");
+        return;
+      }
+
+      isSubmittingCustomLink = true;
+      btn.disabled = true;
+      btn.textContent = "Wird übermittelt …";
+      try {
+        const refId = createOrderReference();
+        const now = Date.now();
+        const orderPayload = {
+          refId,
+          type: "idea",
+          productTitle: "Eigene Idee",
+          filamentName: "Nach Absprache",
+          qty: 1,
+          customerName,
+          customerContact,
+          comment: ideaText,
+          status: "Neu eingegangen",
+          statusHistory: [
+            { status: "Neu eingegangen", timestamp: now }
+          ],
+          quotedPrice: null,
+          adminNote: "",
+          createdAt: now
+        };
+        if (isCloudConfigured) {
+          await saveNewOrderToCloud(orderPayload);
+        } else {
+          allOrders.unshift({ id: "ord-" + now, ...orderPayload });
+          syncDemoStorage();
+        }
+
+        rememberOrderRef(refId);
+        form.reset();
+        handleCustomQuantityChange(document.getElementById("customQty").value);
+        const shortIdea = ideaText.length > 200 ? ideaText.slice(0, 200).trimEnd() + " …" : ideaText;
+        openConfirmationModal(refId, `• Deine Idee: ${shortIdea}\n• Name: ${customerName} (${customerContact})`, "idea");
+      } catch (err) {
+        console.error("Fehler beim Übermitteln der Idee:", err);
+        showToast("Fehler beim Senden: " + (err?.message || "Unbekannter Fehler"));
+      } finally {
+        isSubmittingCustomLink = false;
+        btn.disabled = false;
+        btn.textContent = "Anfrage senden";
+      }
+    }
 
     let isSubmittingCustomFile = false;
     window.submitCustomFileRequest = async function() {
@@ -4294,6 +4391,7 @@
       document.getElementById("confDescriptionText").textContent = {
         catalog: "Dein Modell wird schnellstmöglich frisch gedruckt. Bezahlt wird privat per PayPal (Freunde & Bekannte) oder bar.",
         link: "Wir prüfen, ob sich dein Modell drucken lässt, und melden uns mit einem unverbindlichen Angebot. Gedruckt wird erst nach deiner Freigabe.",
+        idea: "Wir schauen uns deine Idee an und melden uns bei dir. Details, Aufwand und Preis besprechen wir gemeinsam, bevor es losgeht.",
         file: "Falls ja, musst du nichts weiter tun: Wir prüfen sie und melden uns mit einem unverbindlichen Angebot. Falls nicht, schick sie bitte noch an " + STUDIO_CONFIG.contactEmail + "."
       }[requestType];
       document.getElementById("confirmationModal").classList.remove("hidden");
@@ -4500,10 +4598,10 @@
           </div>
 
           <div class="text-sm font-semibold text-[#22211F]">
-            ${o.type === "link" ? `<a href="${safeHttpUrl(o.modelUrl)}" target="_blank" rel="noopener noreferrer" class="underline break-all">${escapeHtml(o.modelUrl)}</a>` : `${o.qty}x ${escapeHtml(o.productTitle)}`}
+            ${o.type === "link" ? `<a href="${safeHttpUrl(o.modelUrl)}" target="_blank" rel="noopener noreferrer" class="underline break-all">${escapeHtml(o.modelUrl)}</a>` : (o.type === "idea" ? escapeHtml(o.productTitle) : `${o.qty}x ${escapeHtml(o.productTitle)}`)}
           </div>
 
-          <div class="text-xs text-[#6E6A63]">
+          <div class="text-xs text-[#6E6A63]${o.type === "idea" ? " hidden" : ""}">
             ${o.sizeName && o.sizeName !== "Standard" ? `Größe: <strong class="text-[#22211F]">${escapeHtml(o.sizeName)}</strong> • ` : ""}Farbe: <strong class="text-[#22211F]">${escapeHtml(o.filamentName)}</strong>
             ${o.totalPrice ? ` • Gesamt: <strong class="text-[#22211F]">${formatPrice(o.totalPrice)}</strong>` : ""}
           </div>
@@ -4720,6 +4818,17 @@
       "Nicht umsetzbar"
     ];
 
+    const ADMIN_IDEA_STATUSES = [
+      "Neu eingegangen",
+      "In Absprache",
+      "Angebot liegt vor",
+      "Wird entworfen",
+      "In Druckwarteschlange",
+      "In Druck",
+      "Abholbereit / Fertig",
+      "Nicht umsetzbar"
+    ];
+
     const ADMIN_CATALOG_STATUSES = [
       "Neu eingegangen",
       "In Druckwarteschlange",
@@ -4732,11 +4841,12 @@
       const dateStr = o.createdAt ? new Date(o.createdAt).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }) : "";
       const isLink = o.type === "link";
       const isFile = o.type === "file";
-      const isQuoteRequest = isLink || isFile;
+      const isIdea = o.type === "idea";
+      const isQuoteRequest = isLink || isFile || isIdea;
       const typeBadgeLabel = isLink
         ? "MakerWorld / Thingiverse Link"
-        : (isFile ? "Eigene 3D-Datei (per E-Mail)" : "Katalog-Modell");
-      const statusOptions = isQuoteRequest ? ADMIN_LINK_STATUSES : ADMIN_CATALOG_STATUSES;
+        : (isFile ? "Eigene 3D-Datei (per E-Mail)" : (isIdea ? "Idee – Modell muss entworfen werden" : "Katalog-Modell"));
+      const statusOptions = isIdea ? ADMIN_IDEA_STATUSES : isQuoteRequest ? ADMIN_LINK_STATUSES : ADMIN_CATALOG_STATUSES;
       const finalStatuses = statusOptions.includes(o.status) ? statusOptions : [o.status, ...statusOptions];
       const history = getOrderStatusHistory(o);
       const orderQuantity = Number(o.qty ?? o.quantity ?? o.quantityOrdered);
@@ -4757,10 +4867,10 @@
                 ${isLink ? `<a href="${safeHttpUrl(o.modelUrl)}" target="_blank" rel="noopener noreferrer" class="underline break-all text-[#22211F]">${escapeHtml(o.modelUrl)} ↗</a>` : escapeHtml(o.productTitle || "Bestellung")}
               </h4>
               <p class="text-xs text-[#6E6A63] mt-1">
-                Stückzahl: <strong class="text-[#22211F]">${escapeHtml(orderQuantityLabel)}</strong> • Kunde: <strong class="text-[#22211F]">${escapeHtml(o.customerName)}</strong> (${escapeHtml(o.customerContact)}) • ${o.sizeName && o.sizeName !== "Standard" ? `Größe: <strong class="text-[#22211F]">${escapeHtml(o.sizeName)}</strong> • ` : ""}Farbe: <strong class="text-[#22211F]">${escapeHtml(o.filamentName)}</strong>
+                ${isIdea ? "" : `Stückzahl: <strong class="text-[#22211F]">${escapeHtml(orderQuantityLabel)}</strong> • `}Kunde: <strong class="text-[#22211F]">${escapeHtml(o.customerName)}</strong> (${escapeHtml(o.customerContact)})${isIdea ? "" : ` • ${o.sizeName && o.sizeName !== "Standard" ? `Größe: <strong class="text-[#22211F]">${escapeHtml(o.sizeName)}</strong> • ` : ""}Farbe: <strong class="text-[#22211F]">${escapeHtml(o.filamentName)}</strong>`}
                 ${!isQuoteRequest ? ` • Summe: <strong class="text-[#22211F]">${formatPrice(o.totalPrice)}</strong>` : ""}
               </p>
-              ${o.comment ? `<p class="text-xs text-[#22211F] bg-[#F7F6F2] px-3 py-2 rounded-xl mt-2 border border-[#E2DFD7]">Kommentar: ${escapeHtml(o.comment)}</p>` : ""}
+              ${o.comment ? `<p class="text-xs text-[#22211F] bg-[#F7F6F2] px-3 py-2 rounded-xl mt-2 border border-[#E2DFD7] whitespace-pre-line break-words">${isIdea ? "Idee" : "Kommentar"}: ${escapeHtml(o.comment)}</p>` : ""}
             </div>
 
             <button type="button" onclick="deleteOrder('${o.id}')" class="text-xs text-[#6E6A63] hover:text-red-600 underline">Löschen</button>
@@ -4779,7 +4889,7 @@
             }).join("")}
           </div>
 
-          <!-- Bearbeitung: Bei Link- und 3D-Datei-Anfragen mit Angebotspreis, bei Katalog-Bestellungen ohne Angebotspreis -->
+          <!-- Bearbeitung: Bei Link-, 3D-Datei- und Ideen-Anfragen mit Angebotspreis, bei Katalog-Bestellungen ohne Angebotspreis -->
           ${isQuoteRequest ? `
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-[#F0EEE9]">
               <select id="status-${o.id}" class="px-3 py-2 rounded-xl border border-[#E2DFD7] bg-[#F7F6F2] text-xs font-medium">
@@ -4931,9 +5041,10 @@
       const normalizedStatus = status.trim().toLowerCase();
       const hidePaymentNotice =
         normalizedStatus === "umsetzung wird geprüft" ||
+        normalizedStatus === "in absprache" ||
         normalizedStatus === "nicht umsetzbar";
 
-      const isQuoteRequest = o.type === "link" || o.type === "file";
+      const isQuoteRequest = ["link", "file", "idea"].includes(o.type);
       const amountLine = isQuoteRequest
         ? (quotedPrice ? `Angebotspreis: ${formatPrice(quotedPrice)}` : null)
         : (o.totalPrice ? `Gesamtbetrag: ${formatPrice(o.totalPrice)}` : null);
