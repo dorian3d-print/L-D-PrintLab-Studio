@@ -166,7 +166,7 @@
        ===================================================================== -->
   <header class="sticky top-0 z-30 bg-[#F7F6F2]/95 backdrop-blur-md border-b border-[#E2DFD7]">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 pt-1.5 pb-2.5">
-      <div class="relative flex flex-col items-center justify-center py-2.5 sm:py-5">
+      <div class="relative flex flex-col items-center justify-center pt-6 pb-5 sm:pt-9 sm:pb-8">
         <!-- Zentriertes L&D PrintLab Studio Marken-Logo -->
         <button type="button" onclick="switchTab('catalog')" class="flex flex-col items-center text-center group focus:outline-none">
           <img src="logo.png" alt="L&D PrintLab Studio Logo"
@@ -213,11 +213,11 @@
         <!-- Ansicht, Suche (nur in der Liste) und Guide in einer Zeile -->
         <div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div id="catalogViewControls" class="hidden contents">
-            <div class="inline-flex rounded-full bg-[#F7F6F2] border border-[#E2DFD7] p-1 gap-1" role="group" aria-label="Katalogansicht">
-            <button type="button" id="catalogGridViewBtn" onclick="setCatalogDisplayMode('grid')" aria-pressed="true" class="px-3 py-2 rounded-full bg-[#22211F] text-white text-xs font-semibold transition">
+            <div class="inline-flex gap-0.5" role="group" aria-label="Katalogansicht">
+            <button type="button" id="catalogGridViewBtn" onclick="setCatalogDisplayMode('grid')" aria-pressed="true" class="relative after:absolute after:-inset-y-2 after:inset-x-0 px-2.5 py-1 rounded-full text-[11px] leading-4 font-medium transition bg-[#EFECE6] text-[#4A4640]">
               <span aria-hidden="true">▦</span> Kacheln
             </button>
-            <button type="button" id="catalogListViewBtn" onclick="setCatalogDisplayMode('list')" aria-pressed="false" class="px-3 py-2 rounded-full text-[#6E6A63] text-xs font-semibold transition hover:bg-white">
+            <button type="button" id="catalogListViewBtn" onclick="setCatalogDisplayMode('list')" aria-pressed="false" class="relative after:absolute after:-inset-y-2 after:inset-x-0 px-2.5 py-1 rounded-full text-[11px] leading-4 font-medium transition text-[#7A746B] hover:text-[#22211F]">
               <span aria-hidden="true">☷</span> A–Z-Liste
             </button>
           </div>
@@ -227,8 +227,8 @@
           <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#8C7765]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
             </label>
           </div>
-          <button type="button" onclick="openFilamentGuideModal()" aria-label="Material- und Farb-Guide öffnen" class="ml-auto shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-white hover:bg-[#EFECE6] text-[#22211F] text-xs font-medium border border-[#E2DFD7] shadow-sm transition">
-            <svg class="w-3.5 h-3.5 text-[#57151E]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <button type="button" onclick="openFilamentGuideModal()" aria-label="Material- und Farb-Guide öffnen" class="ml-auto shrink-0 relative after:absolute after:-inset-y-2 after:inset-x-0 inline-flex items-center gap-1 px-1 py-1 rounded-full text-[#7A746B] hover:text-[#22211F] text-[11px] leading-4 font-medium transition">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
           </svg>
             <span><span class="hidden sm:inline">Material- &amp; </span>Farb-Guide</span>
@@ -3011,8 +3011,8 @@
         const gridActive = catalogDisplayMode === "grid";
         gridBtn.setAttribute("aria-pressed", String(gridActive));
         listBtn.setAttribute("aria-pressed", String(!gridActive));
-        gridBtn.className = `px-3 py-2 rounded-full text-xs font-semibold transition ${gridActive ? "bg-[#22211F] text-white" : "text-[#6E6A63] hover:bg-white"}`;
-        listBtn.className = `px-3 py-2 rounded-full text-xs font-semibold transition ${!gridActive ? "bg-[#22211F] text-white" : "text-[#6E6A63] hover:bg-white"}`;
+        gridBtn.className = `relative after:absolute after:-inset-y-2 after:inset-x-0 px-2.5 py-1 rounded-full text-[11px] leading-4 font-medium transition ${gridActive ? "bg-[#EFECE6] text-[#4A4640]" : "text-[#7A746B] hover:text-[#22211F]"}`;
+        listBtn.className = `relative after:absolute after:-inset-y-2 after:inset-x-0 px-2.5 py-1 rounded-full text-[11px] leading-4 font-medium transition ${!gridActive ? "bg-[#EFECE6] text-[#4A4640]" : "text-[#7A746B] hover:text-[#22211F]"}`;
       }
       renderCatalog();
     };
@@ -3144,9 +3144,10 @@
           const priceText = `${hasPriceRange ? "ab " : ""}${formatPrice(getProductStartingPrice(p))}`;
           return `
             <button type="button" onclick="openOrderModal('${String(p.id).replace(/'/g, "\\'")}')" ${hasColors ? "" : "disabled"}
-              class="w-full flex items-center justify-between gap-3 text-left px-4 py-3.5 sm:px-5 rounded-2xl bg-white border border-[#E2DFD7] hover:border-[#8C7765] hover:bg-[#FDFCF9] transition group ${hasColors ? "" : "opacity-60 cursor-not-allowed"}">
+              class="w-full flex items-center justify-between gap-3 sm:gap-4 text-left p-2.5 pr-4 sm:pr-5 rounded-2xl bg-white border border-[#E2DFD7] hover:border-[#8C7765] hover:bg-[#FDFCF9] transition group ${hasColors ? "" : "opacity-60 cursor-not-allowed"}">
+              <img src="${getProductImages(p)[0]}" alt="" loading="lazy" class="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-xl object-cover bg-[#EFECE6]" />
               <span class="min-w-0 flex-1">
-                <span class="block font-semibold text-sm sm:text-base text-[#22211F] truncate">${escapeHtml(p.title || "Unbenanntes Modell")}</span>
+                <span class="block font-semibold text-sm sm:text-base leading-snug text-[#22211F] line-clamp-2">${escapeHtml(p.title || "Unbenanntes Modell")}</span>
                 <span class="block text-xs text-[#8C7765] mt-0.5">${escapeHtml(p.category || "Modell")}${hasColors ? "" : " · Derzeit nicht verfügbar"}</span>
               </span>
               <span class="shrink-0 flex items-center gap-2">
