@@ -262,7 +262,7 @@
 
     <!-- TAB 2: WUNSCHMODELL PER LINK ODER EIGENER 3D-DATEI (PER E-MAIL) -->
     <section id="view-custom-link" class="hidden max-w-3xl mx-auto space-y-5">
-      <!-- Auswahlfelder: Modell-Link, eigene 3D-Datei oder eigene Idee -->
+      <!-- Auswahlfelder: Modell-Link, eigene Idee oder eigene 3D-Datei -->
       <div class="bg-white rounded-3xl p-2 border border-[#E2DFD7] shadow-sm grid grid-cols-3 gap-1.5" role="tablist" aria-label="Anfrageart für Wunschmodell">
         <button type="button" id="customModeBtnLink" role="tab" aria-selected="true" onclick="setCustomRequestMode('link')"
           class="w-full py-2.5 sm:py-3 px-1 sm:px-4 rounded-2xl text-xs sm:text-sm font-semibold bg-[#22211F] text-white transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer whitespace-nowrap">
@@ -271,19 +271,19 @@
           </svg>
           <span>Modell-Link</span>
         </button>
-        <button type="button" id="customModeBtnFile" role="tab" aria-selected="false" onclick="setCustomRequestMode('file')"
-          class="w-full py-2.5 sm:py-3 px-1 sm:px-4 rounded-2xl text-xs sm:text-sm font-semibold text-[#6E6A63] hover:bg-[#EFECE6] hover:text-[#22211F] transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer whitespace-nowrap">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
-          </svg>
-          <span>Eigene 3D-Datei</span>
-        </button>
         <button type="button" id="customModeBtnIdea" role="tab" aria-selected="false" onclick="setCustomRequestMode('idea')"
           class="w-full py-2.5 sm:py-3 px-1 sm:px-4 rounded-2xl text-xs sm:text-sm font-semibold text-[#6E6A63] hover:bg-[#EFECE6] hover:text-[#22211F] transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer whitespace-nowrap">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 18h6M10 21.5h4M8.5 15a6.5 6.5 0 117 0c-.6.4-1 1-1 1.7V18h-5v-1.3c0-.7-.4-1.3-1-1.7z" />
           </svg>
           <span>Eigene Idee</span>
+        </button>
+        <button type="button" id="customModeBtnFile" role="tab" aria-selected="false" onclick="setCustomRequestMode('file')"
+          class="w-full py-2.5 sm:py-3 px-1 sm:px-4 rounded-2xl text-xs sm:text-sm font-semibold text-[#6E6A63] hover:bg-[#EFECE6] hover:text-[#22211F] transition flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 cursor-pointer whitespace-nowrap">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+          </svg>
+          <span>Eigene 3D-Datei</span>
         </button>
       </div>
 
@@ -319,7 +319,7 @@
             </span>
             <h2 class="font-display text-2xl font-bold text-[#22211F]">Du hast ein Problem? Wir entwerfen die Lösung.</h2>
             <p class="text-sm text-[#6E6A63] leading-relaxed">
-              Etwas ist kaputt, passt nicht oder gibt es so nicht zu kaufen? Beschreib uns einfach, was du brauchst. Du musst kein fertiges Modell haben – das erstellen wir für dich.
+              Dich stört etwas im Alltag oder du brauchst eine Halterung für ein bestimmtes Teil? Beschreib uns einfach, was du brauchst. Du musst kein fertiges Modell haben – das erstellen wir für dich.
             </p>
           </div>
           <ol class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs text-[#6E6A63] leading-relaxed">
@@ -327,6 +327,16 @@
             <li class="flex sm:block gap-3 p-3.5 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7]"><strong class="font-display text-base leading-tight text-[#57151E]">2</strong><span class="sm:block sm:mt-1"><strong class="block text-[#22211F]">Gemeinsam absprechen</strong>Wir melden uns und klären Details, Aufwand und Preis.</span></li>
             <li class="flex sm:block gap-3 p-3.5 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7]"><strong class="font-display text-base leading-tight text-[#57151E]">3</strong><span class="sm:block sm:mt-1"><strong class="block text-[#22211F]">Entwurf &amp; Druck</strong>Los geht es erst, wenn du zustimmst.</span></li>
           </ol>
+          <div class="p-4 rounded-2xl border border-[#57151E]/30 bg-white space-y-3">
+            <div class="space-y-1">
+              <strong class="block text-sm text-[#22211F]">Schau vorher kurz auf MakerWorld</strong>
+              <p class="text-xs text-[#6E6A63] leading-relaxed">Für viele Alltagsprobleme gibt es dort schon eine fertige Lösung. Das geht schneller, und auch wir schauen dort immer zuerst nach. Etwas gefunden? Dann schick uns einfach den Link.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a href="https://makerworld.com" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-full bg-[#EFECE6] hover:bg-[#E2DFD7] text-xs font-medium text-[#22211F] transition">MakerWorld öffnen ↗</a>
+              <button type="button" onclick="setCustomRequestMode('link'); window.scrollTo(0, 0);" class="px-4 py-2.5 rounded-full border border-[#E2DFD7] hover:bg-[#F7F6F2] text-xs font-medium text-[#57151E] transition">Link gefunden</button>
+            </div>
+          </div>
         </div>
 
         </div>
@@ -369,7 +379,7 @@
           <!-- 1b. Beschreibung der Idee (nur im Ideen-Modus sichtbar) -->
           <div id="customIdeaFieldBlock" class="hidden">
             <label for="customIdeaText" class="block text-xs font-semibold text-[#22211F] mb-1.5">Was möchtest du lösen? *</label>
-            <textarea id="customIdeaText" required disabled maxlength="3000" rows="6" placeholder="z. B. An meinem Regal ist ein Halter abgebrochen, den es nicht mehr zu kaufen gibt. Er ist etwa 4 cm breit und muss ein Glasbrett tragen." class="w-full min-h-[9rem] px-4 py-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-base sm:text-sm leading-relaxed focus:bg-white focus:outline-none focus:border-[#57151E]"></textarea>
+            <textarea id="customIdeaText" required disabled maxlength="3000" rows="6" placeholder="z. B. Mich stört, dass Backpapier und Alufolie immer lose in der Schublade herumliegen. Ich hätte gerne eine Halterung, die innen an die Schranktür passt." class="w-full min-h-[9rem] px-4 py-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-base sm:text-sm leading-relaxed focus:bg-white focus:outline-none focus:border-[#57151E]"></textarea>
             <p class="text-xs text-[#6E6A63] mt-1.5 leading-relaxed">Hilfreich, wenn du es schon weißt: ungefähre Maße, wo es eingesetzt wird und wie viele Stück du brauchst. Fotos oder Skizzen kannst du uns schicken, sobald wir uns bei dir melden.</p>
           </div>
 
