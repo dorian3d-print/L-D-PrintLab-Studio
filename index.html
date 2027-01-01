@@ -1383,6 +1383,10 @@
             Beim Mehrfarbdruck werden mehrere Farben in einem einzigen Modell verwendet. So können verschiedene Bereiche oder Details des Modells unterschiedliche Farben haben.
           </div>
           <p id="modalColorHelp" class="text-[11px] text-[#6E6A63] mb-2">Wähle die Farben aus. Die Stückzahl wird automatisch auf die ausgewählten Farben verteilt.</p>
+          <div id="modalColorSort" class="hidden mb-2.5 p-1 rounded-full bg-[#EFECE6] grid grid-cols-2 gap-1" role="group" aria-label="Farben sortieren">
+            <button type="button" id="modalSortBtnColor" onclick="setModalColorSort('color')" class="py-2 rounded-full text-xs font-medium transition">Nach Farbe</button>
+            <button type="button" id="modalSortBtnMaterial" onclick="setModalColorSort('material')" class="py-2 rounded-full text-xs font-medium transition">Nach Material</button>
+          </div>
           <div id="modalColorOptions" class="grid grid-cols-2 gap-2"></div>
         </div>
 
@@ -3378,6 +3382,66 @@
     const COLLAPSED_COLOR_COUNT = 7;
     let modalColorsExpanded = false;
     let customColorsExpanded = false;
+    let modalColorSort = "color"; // "color" = Farbverlauf (Standard), "material" = Gruppen je Material
+    let openModalMaterials = new Set();
+
+    // Reihenfolge und Überschriften der Materialgruppen. Längere Namen vor "PLA" prüfen.
+    const MATERIAL_GROUPS = ["PLA", "PLA Pure", "PLA Wood", "PETG", "ABS", "ASA", "TPU"];
+    const OTHER_MATERIAL_GROUP = "Weitere";
+
+    function getMaterialGroup(material) {
+      const name = String(material || "").trim().toLowerCase();
+      return [...MATERIAL_GROUPS].sort((a, b) => b.length - a.length)
+        .find(group => name.startsWith(group.toLowerCase())) || OTHER_MATERIAL_GROUP;
+    }
+
+    function groupFilamentsByMaterial(colors) {
+      const sorted = sortFilaments(colors);
+      return [...MATERIAL_GROUPS, OTHER_MATERIAL_GROUP]
+        .map(name => ({ name, colors: sorted.filter(f => getMaterialGroup(f.material) === name) }))
+        .filter(group => group.colors.length > 0);
+    }
+
+    window.setModalColorSort = function(mode) {
+      modalColorSort = mode === "material" ? "material" : "color";
+      const colors = getOrderedAvailableFilamentsForProduct(activeOrderProduct);
+      openModalMaterials = new Set(colors.filter(f => selectedModalFilamentIds.includes(f.id)).map(f => getMaterialGroup(f.material)));
+      renderOrderModalColorOptions(colors);
+    };
+
+    window.toggleModalMaterial = function(name) {
+      if (!openModalMaterials.delete(name)) openModalMaterials.add(name);
+      renderOrderModalColorOptions(getOrderedAvailableFilamentsForProduct(activeOrderProduct));
+    };
+
+    function buildMaterialGroupsHtml(groups, renderCard) {
+      return groups.map(group => {
+        const isOpen = openModalMaterials.has(group.name);
+        const selectedCount = group.colors.filter(f => selectedModalFilamentIds.includes(f.id)).length;
+        return `
+          <div class="col-span-2 rounded-2xl border border-[#E2DFD7] overflow-hidden">
+            <button type="button" onclick="toggleModalMaterial('${group.name}')" aria-expanded="${isOpen}"
+              class="w-full px-4 py-3 flex items-center gap-2.5 text-left bg-[#F7F6F2] hover:bg-[#EFECE6] transition">
+              <span class="font-display text-base font-bold text-[#22211F]">${group.name}</span>
+              <span class="text-xs text-[#6E6A63]">${group.colors.length} ${group.colors.length === 1 ? "Farbe" : "Farben"}</span>
+              ${selectedCount ? `<span class="text-xs font-semibold text-[#57151E]">✓ ${selectedCount} gewählt</span>` : ""}
+              <svg class="w-4 h-4 ml-auto shrink-0 text-[#57151E] transition-transform ${isOpen ? "rotate-180" : ""}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" /></svg>
+            </button>
+            ${isOpen ? `<div class="grid grid-cols-2 gap-2 p-2 border-t border-[#E2DFD7]">${group.colors.map(renderCard).join("")}</div>` : ""}
+          </div>`;
+      }).join("");
+    }
+
+    function renderModalColorSortSwitch(groupCount) {
+      document.getElementById("modalColorSort").classList.toggle("hidden", groupCount < 2);
+      [["modalSortBtnColor", "color"], ["modalSortBtnMaterial", "material"]].forEach(([id, mode]) => {
+        const btn = document.getElementById(id);
+        const active = modalColorSort === mode;
+        ["bg-white", "text-[#22211F]", "shadow-sm"].forEach(cls => btn.classList.toggle(cls, active));
+        btn.classList.toggle("text-[#6E6A63]", !active);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+    }
 
     function getVisibleColors(colors, selectedIds, expanded) {
       if (expanded || colors.length <= COLLAPSED_COLOR_COUNT + 2) return colors;
@@ -3419,7 +3483,7 @@
             : `Verteile ${qty} Stück auf die Farben. Aktuell zugeteilt: ${allocated} von ${qty}.`);
       }
       const visibleColors = getVisibleColors(availableColors, selectedModalFilamentIds, modalColorsExpanded);
-      box.innerHTML = visibleColors.map(f => {
+      const renderColorCard = f => {
         const isSelected = selectedModalFilamentIds.includes(f.id);
         const colorQty = quantityById.get(f.id) || 0;
         const extraTag = formatSurchargeTag(getFilamentSurchargeForProduct(activeOrderProduct, f));
@@ -3438,8 +3502,8 @@
               <span class="min-w-0 flex-1 flex flex-col justify-center">
                 <span class="text-[11px] leading-tight font-semibold break-words text-[#22211F]">${escapeHtml(f.name)}</span>
                 <span class="text-[10px] leading-tight text-[#6E6A63] mt-0.5">${escapeHtml(f.material)}</span>
+                ${extraTag ? `<span class="text-[10px] leading-tight font-semibold text-[#57151E] mt-0.5">${escapeHtml(extraTag)}</span>` : ""}
               </span>
-              ${extraTag ? `<span class="text-[10px] leading-tight font-semibold text-[#57151E] shrink-0">${escapeHtml(extraTag)}</span>` : ""}
             </button>
             ${isSelected && modalColorMode !== "multi" && qty > 1 ? `
               <span class="flex items-center gap-1 shrink-0">
@@ -3449,7 +3513,13 @@
               </span>` : ""}
           </div>
         `;
-      }).join("") + buildColorExpanderHtml(availableColors.length, visibleColors.length, modalColorsExpanded, "toggleModalColors");
+      };
+      const materialGroups = groupFilamentsByMaterial(availableColors);
+      renderModalColorSortSwitch(materialGroups.length);
+      box.innerHTML = modalColorSort === "material"
+        ? buildMaterialGroupsHtml(materialGroups, renderColorCard)
+        : visibleColors.map(renderColorCard).join("") +
+          buildColorExpanderHtml(availableColors.length, visibleColors.length, modalColorsExpanded, "toggleModalColors");
     }
 
     function renderModalPriceGroups(selectedColors, distribution, qty, chosenSize) {
@@ -3601,6 +3671,7 @@
       modalFilamentQuantities = { [availableColors[0].id]: 1 };
       modalColorMode = "split";
       modalColorsExpanded = false;
+      modalColorSort = "color";
       selectedModalSizeIndex = 0;
 
       document.getElementById("modalCategory").textContent = activeOrderProduct.category;
