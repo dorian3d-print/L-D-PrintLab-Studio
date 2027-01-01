@@ -668,15 +668,20 @@
             </div>
             <button type="button" id="optimizeImagesBtn" onclick="optimizeProductImages()" class="hidden w-full py-2.5 px-4 rounded-full bg-[#57151E] hover:bg-[#6E1D28] text-white text-xs font-medium transition">Fotos für schnelleres Laden optimieren</button>
             <div id="adminProductsList" class="divide-y divide-[#E2DFD7]"></div>
+            <div id="adminProductArchive" class="hidden pt-4 border-t border-[#E2DFD7] space-y-3"></div>
           </div>
         </div>
 
         <!-- SUB-TAB C: ZENTRALE FILAMENT-VERWALTUNG -->
         <div id="admin-view-filaments" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div class="lg:col-span-5 bg-white rounded-3xl p-6 border border-[#E2DFD7] space-y-4 self-start">
-            <h3 class="font-display text-lg font-bold text-[#22211F]">Neue Filament-Rolle anlegen</h3>
-            <p class="text-xs text-[#6E6A63]">Wähle eine der gängigen 3D-Druck-Farben aus, nutze den Farbwähler oder gib den Hexcode direkt ein. Leere Rollen kannst du später mit einem Tipp ausblenden.</p>
-            <form onsubmit="addFilament(event)" class="space-y-3.5">
+          <div id="filamentFormCard" class="scroll-mt-44 lg:col-span-5 bg-white rounded-3xl p-6 border border-[#E2DFD7] space-y-4 self-start">
+            <div class="flex items-center justify-between gap-3">
+              <h3 id="filFormTitle" class="font-display text-lg font-bold text-[#22211F]">Neue Rolle anlegen</h3>
+              <button type="button" id="filFormToggleBtn" onclick="toggleFilamentForm()" class="lg:hidden shrink-0 px-3.5 py-2 rounded-full bg-[#EFECE6] text-[#57151E] text-xs font-medium">+ Anlegen</button>
+            </div>
+            <div id="filFormBody" class="hidden lg:block space-y-4">
+            <p id="filFormIntro" class="text-xs text-[#6E6A63]">Wähle eine der gängigen 3D-Druck-Farben aus, nutze den Farbwähler oder gib den Hexcode direkt ein. Leere Rollen kannst du später mit einem Tipp ausblenden.</p>
+            <form id="filamentForm" onsubmit="saveFilament(event)" class="space-y-3.5">
               <!-- Schnellauswahl gängiger 3D-Druck-Farben -->
               <div>
                 <div class="flex items-center justify-between gap-2 mb-1.5">
@@ -777,10 +782,23 @@
                 </div>
               </div>
 
-              <button type="submit" class="w-full py-3 rounded-full bg-[#22211F] hover:bg-[#3A3835] text-white font-medium text-sm transition">
-                Filament hinzufügen
-              </button>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-[#57151E] mb-1">Anzahl Rollen 🔒</label>
+                  <input type="number" id="filRollCount" step="1" min="1" value="1" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#57151E]/30 bg-[#57151E]/[0.03] text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Anzahl Rollen" />
+                </div>
+                <div id="filCostNoteWrap" class="hidden">
+                  <label class="block text-xs font-semibold text-[#57151E] mb-1">Notiz zum Einkauf 🔒</label>
+                  <input type="text" id="filCostNote" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#57151E]/30 bg-[#57151E]/[0.03] text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Notiz zum Einkauf" />
+                </div>
+              </div>
+
+              <div class="flex gap-2">
+                <button type="submit" id="saveFilamentBtn" class="flex-1 py-3 rounded-full bg-[#22211F] hover:bg-[#3A3835] text-white font-medium text-sm transition disabled:opacity-60">Filament hinzufügen</button>
+                <button type="button" id="cancelFilamentEditBtn" onclick="cancelFilamentEdit()" class="hidden px-5 py-3 rounded-full border border-[#E2DFD7] bg-white text-[#6E6A63] font-medium text-sm">Abbrechen</button>
+              </div>
             </form>
+            </div>
           </div>
 
           <div class="lg:col-span-7 bg-white rounded-3xl p-6 border border-[#E2DFD7] space-y-4">
@@ -790,11 +808,14 @@
                 <p id="adminFilInventorySummary" class="text-[11px] text-[#6E6A63] mt-0.5"></p>
               </div>
             </div>
-            <div id="newFilamentsImport"></div>
             <div>
-              <input type="text" id="adminFilamentSearchInput" oninput="renderAdminFilamentsList()" placeholder="Filament nach Farbe, Material, Bambu-Code, Marke oder Kommentar suchen …" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 text-xs text-[#22211F] focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Filamente durchsuchen" />
+              <input type="text" id="adminFilamentSearchInput" oninput="renderAdminFilamentsList()" autocomplete="off" placeholder="Farbe, Material, Code, Marke …" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 text-xs text-[#22211F] focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Filamente durchsuchen" />
             </div>
-            <div id="adminFilamentsList" class="divide-y divide-[#E2DFD7]"></div>
+            <div id="adminFilColorSort" class="p-1 rounded-full bg-[#EFECE6] grid grid-cols-2 gap-1" role="group" aria-label="Filamentlager sortieren">
+              <button type="button" id="adminFilSortBtnColor" onclick="setAdminFilamentSort('color')" class="py-2 rounded-full text-xs font-medium transition">Farbe A–Z</button>
+              <button type="button" id="adminFilSortBtnMaterial" onclick="setAdminFilamentSort('material')" class="py-2 rounded-full text-xs font-medium transition">Nach Material</button>
+            </div>
+            <div id="adminFilamentsList"></div>
           </div>
         </div>
 
@@ -1846,6 +1867,9 @@
     let selectedModalSizeIndex = 0;
     let uploadedImagesList = [];
     let lastSelectedPresetName = "";
+    let editingFilament = null; // { id, cost } – Stand der Rolle beim Öffnen der Bearbeitung
+    let adminFilamentSort = "color"; // "color" = Farbname A–Z, "material" = Gruppen je Material
+    let openAdminFilamentMaterials = new Set();
 
     window._galleryRegistry = {
       "dual-color-guide": {
@@ -2859,7 +2883,7 @@
               });
               filamentCosts = nextCosts;
               const adminFilListEl = document.getElementById("adminFilamentsList");
-              if (isAdminLoggedIn && (!adminFilListEl || !adminFilListEl.contains(document.activeElement))) {
+              if (isAdminLoggedIn && !adminFilListEl?.querySelector("input:focus")) {
                 renderAdminFilamentsList();
               }
               if (isAdminLoggedIn && typeof window.refreshCalculatorInventoryPicker === "function") {
@@ -3107,7 +3131,13 @@
 
     function renderCategoryPills() {
       const box = document.getElementById("categoryPills");
-      const allCats = ["ALL", ...categories.map(c => c.name)];
+      // Kategorien, deren Modelle alle im Archiv liegen, werden ausgeblendet.
+      const visibleCats = categories.map(c => c.name).filter(name => {
+        const inCategory = products.filter(p => p.category === name);
+        return inCategory.length === 0 || inCategory.some(p => !p.archived);
+      });
+      if (activeCategory !== "ALL" && !visibleCats.includes(activeCategory)) activeCategory = "ALL";
+      const allCats = ["ALL", ...visibleCats];
       box.innerHTML = allCats.map(cat => {
         const isActive = activeCategory === cat;
         const label = cat === "ALL" ? "Alle Modelle" : cat;
@@ -3181,8 +3211,8 @@
       if (viewControls) viewControls.classList.toggle("hidden", !isAllModels);
 
       let filtered = isAllModels
-        ? [...products]
-        : products.filter(p => p.category === activeCategory);
+        ? products.filter(p => !p.archived)
+        : products.filter(p => !p.archived && p.category === activeCategory);
 
       if (isAllModels && catalogDisplayMode === "list") {
         const collator = new Intl.Collator("de", { sensitivity: "base", numeric: true });
@@ -3366,7 +3396,7 @@
       renderCustomInStockChips();
     };
 
-    function buildMaterialGroupsHtml(groups, renderCard, { openGroups, selectedIds, handlerName }) {
+    function buildMaterialGroupsHtml(groups, renderCard, { openGroups, selectedIds, handlerName, bodyClass = "grid grid-cols-2 gap-1 p-1 sm:gap-2 sm:p-2" }) {
       return groups.map(group => {
         const isOpen = openGroups.has(group.name);
         const selectedCount = group.colors.filter(f => selectedIds.includes(f.id)).length;
@@ -3379,7 +3409,7 @@
               ${selectedCount ? `<span class="text-xs font-semibold text-[#57151E]">✓ ${selectedCount} gewählt</span>` : ""}
               <svg class="w-4 h-4 ml-auto shrink-0 text-[#57151E] transition-transform ${isOpen ? "rotate-180" : ""}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" /></svg>
             </button>
-            ${isOpen ? `<div class="grid grid-cols-2 gap-1 p-1 sm:gap-2 sm:p-2 border-t border-[#E2DFD7]">${group.colors.map(renderCard).join("")}</div>` : ""}
+            ${isOpen ? `<div class="${bodyClass} border-t border-[#E2DFD7]">${group.colors.map(renderCard).join("")}</div>` : ""}
           </div>`;
       }).join("");
     }
@@ -4820,6 +4850,8 @@
         unsubscribePriceCalculations = null;
       }
       filamentCosts = {};
+      resetFilamentForm();
+      showFilamentForm(false);
       priceCalculations = [];
       activeCalcTemplateId = null;
       if (isCloudConfigured && auth) {
@@ -5567,7 +5599,7 @@
         } else {
           if (editId) {
             const idx = products.findIndex(p => p.id === editId);
-            if (idx > -1) products[idx] = { id: editId, ...payload, images: finalImages };
+            if (idx > -1) products[idx] = { ...products[idx], ...payload, images: finalImages };
           } else {
             products.unshift({ id: "prod-" + Date.now(), ...payload, images: finalImages });
           }
@@ -5727,12 +5759,14 @@
     window.moveProductOrder = async function(prodId, direction) {
       if (isReorderingProducts) return;
       const ordered = sortProducts(products);
-      const idx = ordered.findIndex(p => p.id === prodId);
-      const targetIdx = idx + direction;
-      if (idx === -1 || targetIdx < 0 || targetIdx >= ordered.length) return;
+      const activeProducts = ordered.filter(p => !p.archived);
+      const activeIdx = activeProducts.findIndex(p => p.id === prodId);
+      const neighbour = activeProducts[activeIdx + direction];
+      if (activeIdx === -1 || !neighbour) return;
 
-      const [moved] = ordered.splice(idx, 1);
-      ordered.splice(targetIdx, 0, moved);
+      // Archivierte Modelle dazwischen behalten ihren Platz und werden übersprungen.
+      const [moved] = ordered.splice(ordered.findIndex(p => p.id === prodId), 1);
+      ordered.splice(ordered.indexOf(neighbour) + (direction > 0 ? 1 : 0), 0, moved);
 
       const normalized = ordered.map((item, i) => ({ ...item, order: i }));
       products = sortProducts(normalized);
@@ -5758,16 +5792,135 @@
       }
     };
 
+    // --- Archiv für anlassbezogene Modelle (z. B. Weihnachten) ---
+    // archived: im Katalog ausgeblendet. archiveFolder bleibt nach dem Zurückholen gemerkt,
+    // damit der ganze Ordner im nächsten Jahr mit einem Tipp wieder archiviert werden kann.
+    const DEFAULT_ARCHIVE_FOLDERS = ["Weihnachten", "Ostern", "Halloween"];
+    let archivePickerProductId = "";
+    let openArchiveFolders = new Set();
+
+    function getArchiveFolders() {
+      const used = products.map(p => String(p.archiveFolder || "").trim()).filter(Boolean);
+      return [...new Set(used)].sort((a, b) => a.localeCompare(b, "de"));
+    }
+
+    async function setProductsArchived(list, archived, folder) {
+      if (!isAdminLoggedIn || list.length === 0) return;
+      const changes = { archived, archiveFolder: folder };
+      try {
+        if (isCloudConfigured) {
+          const batch = writeBatch(db);
+          list.forEach(p => batch.update(doc(db, "products", p.id), changes));
+          await batch.commit();
+        } else {
+          list.forEach(p => Object.assign(p, changes));
+          syncDemoStorage();
+        }
+        const label = list.length === 1 ? `„${list[0].title}“` : `${list.length} Modelle`;
+        showToast(archived ? `${label} ins Archiv „${folder}“ verschoben.` : `${label} wieder im Katalog.`);
+      } catch (err) {
+        console.error("Fehler beim Archivieren:", err);
+        showToast("Archiv konnte nicht geändert werden: " + (err?.message || "Bitte erneut versuchen"));
+      }
+    }
+
+    window.toggleArchivePicker = function(prodId) {
+      archivePickerProductId = archivePickerProductId === prodId ? "" : prodId;
+      renderAdminProductsList();
+    };
+
+    window.archiveProduct = function(prodId, folderName) {
+      let folder = String(folderName || "").trim();
+      if (!folder || folder.length > 40) {
+        showToast("Bitte einen Ordnernamen mit 1 bis 40 Zeichen eingeben.");
+        return;
+      }
+      // Gleicher Name in anderer Schreibweise landet im vorhandenen Ordner.
+      folder = [...getArchiveFolders(), ...DEFAULT_ARCHIVE_FOLDERS].find(name => name.toLocaleLowerCase("de") === folder.toLocaleLowerCase("de")) || folder;
+      archivePickerProductId = "";
+      setProductsArchived(products.filter(p => p.id === prodId), true, folder);
+    };
+
+    window.restoreProduct = function(prodId) {
+      const p = products.find(x => x.id === prodId);
+      if (p) setProductsArchived([p], false, p.archiveFolder || "");
+    };
+
+    window.setArchiveFolderState = function(folder, archived) {
+      setProductsArchived(products.filter(p => p.archiveFolder === folder && Boolean(p.archived) !== archived), archived, folder);
+    };
+
+    window.toggleArchiveFolder = function(folder) {
+      if (!openArchiveFolders.delete(folder)) openArchiveFolders.add(folder);
+      renderAdminProductsList();
+    };
+
+    function buildArchivePickerHtml(product) {
+      const names = [...new Set([product.archiveFolder, ...getArchiveFolders(), ...DEFAULT_ARCHIVE_FOLDERS].filter(Boolean))];
+      return `
+        <div data-archive-picker class="basis-full min-w-0 w-full p-3.5 rounded-2xl bg-[#F7F6F2] border border-[#E2DFD7] space-y-2.5">
+          <div class="text-xs font-semibold text-[#22211F]">In welchen Archivordner?</div>
+          <div class="flex flex-wrap gap-2">
+            ${names.map(name => `<button type="button" data-folder="${escapeHtml(name)}" onclick="archiveProduct('${product.id}', this.dataset.folder)" class="px-3.5 py-2 rounded-full border border-[#E2DFD7] bg-white hover:bg-[#EFECE6] text-xs font-medium text-[#57151E]">${escapeHtml(name)}</button>`).join("")}
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="newArchiveFolderInput" maxlength="40" placeholder="Neuer Ordner" aria-label="Neuer Archivordner" class="flex-1 min-w-0 px-3.5 py-2 rounded-2xl border border-[#E2DFD7] bg-white text-xs focus:outline-none focus:border-[#57151E]" />
+            <button type="button" onclick="archiveProduct('${product.id}', document.getElementById('newArchiveFolderInput').value)" class="shrink-0 px-4 py-2 rounded-full bg-[#22211F] text-white text-xs font-medium">Verschieben</button>
+          </div>
+        </div>`;
+    }
+
+    function renderProductArchive() {
+      const box = document.getElementById("adminProductArchive");
+      const archivedCount = products.filter(p => p.archived).length;
+      const folders = getArchiveFolders();
+      box.classList.toggle("hidden", folders.length === 0);
+      box.innerHTML = folders.length === 0 ? "" : `
+        <div>
+          <h3 class="font-display text-lg font-bold text-[#22211F]">Archiv (${archivedCount})</h3>
+          <p class="text-[11px] text-[#6E6A63] mt-0.5">Diese Modelle sind für Kunden ausgeblendet. Nichts geht verloren.</p>
+        </div>
+        ${folders.map(folder => {
+          const members = sortProducts(products.filter(p => p.archiveFolder === folder));
+          const stored = members.filter(p => p.archived);
+          const visibleCount = members.length - stored.length;
+          const isOpen = openArchiveFolders.has(folder);
+          const info = [stored.length ? `${stored.length} im Archiv` : "", visibleCount ? `${visibleCount} im Katalog` : ""].filter(Boolean).join(" · ");
+          const bulkButton = (archived, label) => `<button type="button" data-folder="${escapeHtml(folder)}" onclick="setArchiveFolderState(this.dataset.folder, ${archived})" class="w-full py-2.5 rounded-full text-xs font-medium ${archived ? "border border-[#E2DFD7] bg-white text-[#57151E]" : "bg-[#22211F] text-white"}">${label}</button>`;
+          return `
+            <div class="rounded-2xl border border-[#E2DFD7] overflow-hidden">
+              <button type="button" data-folder="${escapeHtml(folder)}" onclick="toggleArchiveFolder(this.dataset.folder)" aria-expanded="${isOpen}" class="w-full px-4 py-3 flex items-center gap-2.5 text-left bg-[#F7F6F2] hover:bg-[#EFECE6] transition">
+                <span class="font-display text-base font-bold text-[#22211F] min-w-0 break-words">${escapeHtml(folder)}</span>
+                <span class="text-xs text-[#6E6A63] shrink-0">${info}</span>
+                <svg class="w-4 h-4 ml-auto shrink-0 text-[#57151E] transition-transform ${isOpen ? "rotate-180" : ""}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" /></svg>
+              </button>
+              ${isOpen ? `
+                <div class="p-3 space-y-2 border-t border-[#E2DFD7]">
+                  ${stored.map(p => `
+                    <div data-archived-row class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 py-1">
+                      <img src="${getProductImages(p)[0]}" alt="" loading="lazy" class="w-11 h-11 rounded-xl object-cover bg-[#EFECE6] shrink-0" />
+                      <span class="min-w-0 basis-[calc(100%-3.5rem)] sm:basis-0 flex-1 text-sm font-semibold text-[#22211F] leading-snug break-words">${escapeHtml(p.title)}</span>
+                      <button type="button" onclick="editProduct('${p.id}')" class="shrink-0 ml-auto px-3 py-1.5 rounded-full bg-[#F7F6F2] hover:bg-[#EFECE6] text-xs font-medium text-[#22211F]">Bearbeiten</button>
+                      <button type="button" onclick="restoreProduct('${p.id}')" class="shrink-0 px-3 py-1.5 rounded-full border border-[#E2DFD7] bg-white text-xs font-medium text-[#57151E]">Zurückholen</button>
+                    </div>`).join("")}
+                  ${stored.length ? bulkButton(false, stored.length === 1 ? "Ordner in den Katalog zurückholen" : `Alle ${stored.length} in den Katalog zurückholen`) : ""}
+                  ${visibleCount ? bulkButton(true, visibleCount === 1 ? "1 Modell aus dem Katalog wieder archivieren" : `${visibleCount} Modelle aus dem Katalog wieder archivieren`) : ""}
+                </div>` : ""}
+            </div>`;
+        }).join("")}`;
+    }
+
     function renderAdminProductsList() {
-      const sortedProducts = sortProducts(products);
+      renderProductArchive();
+      const sortedProducts = sortProducts(products.filter(p => !p.archived));
       document.getElementById("adminProdCount").textContent = sortedProducts.length;
-      document.getElementById("seedBtn").classList.toggle("hidden", sortedProducts.length > 0);
+      document.getElementById("seedBtn").classList.toggle("hidden", products.length > 0);
       document.getElementById("optimizeImagesBtn").classList.toggle("hidden",
         !isOptimizingImages && (!isCloudConfigured || getProductsWithInlineImages().length === 0));
       const box = document.getElementById("adminProductsList");
 
       if (sortedProducts.length === 0) {
-        box.innerHTML = `<p class="py-6 text-sm text-[#6E6A63]">Noch keine Modelle vorhanden. Lege links dein erstes Modell an oder lade zum Testen die Beispieldaten.</p>`;
+        box.innerHTML = products.length ? `<p class="py-6 text-sm text-[#6E6A63]">Alle Modelle liegen im Archiv.</p>` : `<p class="py-6 text-sm text-[#6E6A63]">Noch keine Modelle vorhanden. Lege links dein erstes Modell an oder lade zum Testen die Beispieldaten.</p>`;
         return;
       }
 
@@ -5780,8 +5933,8 @@
         const isFirst = idx === 0;
         const isLast = idx === sortedProducts.length - 1;
         return `
-          <div class="py-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
+          <div class="py-3.5 flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-3 min-w-0 basis-full sm:basis-0 sm:flex-1">
               <div class="flex flex-col items-center gap-1 shrink-0">
                 <button type="button" onclick="moveProductOrder('${p.id}', -1)" ${isFirst ? "disabled" : ""}
                   title="Nach oben verschieben" aria-label="Nach oben verschieben"
@@ -5802,10 +5955,12 @@
                 <div class="text-xs text-[#6E6A63]">${escapeHtml(p.category)} • ${getProductSizes(p).length > 1 ? "ab " : ""}${formatPrice(getProductStartingPrice(p))} • ${availCount} vorrätige Farben${defaultInfo}</div>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0 ml-auto sm:ml-0">
+            <div class="flex items-center gap-1.5 shrink-0 ml-auto">
               <button type="button" onclick="editProduct('${p.id}')" class="px-3 py-1.5 rounded-full bg-[#F7F6F2] hover:bg-[#EFECE6] text-xs font-medium text-[#22211F]">Bearbeiten</button>
+              <button type="button" onclick="toggleArchivePicker('${p.id}')" aria-expanded="${archivePickerProductId === p.id}" class="px-3 py-1.5 rounded-full bg-[#F7F6F2] hover:bg-[#EFECE6] text-xs font-medium text-[#57151E]">Archivieren</button>
               <button type="button" onclick="deleteProduct('${p.id}')" class="px-2.5 py-1.5 rounded-full text-xs text-red-600 hover:bg-red-50">Löschen</button>
             </div>
+            ${archivePickerProductId === p.id ? buildArchivePickerHtml(p) : ""}
           </div>
         `;
       }).join("");
@@ -5813,8 +5968,9 @@
 
     // --- Admin: Zentrale Filament-Rollen (Öffentlich + Geschützte interne EK-Preise) ---
 
-    window.addFilament = async function(e) {
+    window.saveFilament = async function(e) {
       e.preventDefault();
+      if (!isAdminLoggedIn) return;
       const name = document.getElementById("filName").value.trim();
       const bambuCode = document.getElementById("filBambuCode").value.trim();
       const material = document.getElementById("filMaterial").value;
@@ -5848,91 +6004,149 @@
         document.getElementById("filPurchasePrice").focus();
         return;
       }
-      const hasEk = Number.isFinite(ekRaw) && ekRaw >= 0;
+      const purchasePrice = ekInput === "" ? null : Math.round(ekRaw * 100) / 100;
+      const rollCount = Number(document.getElementById("filRollCount").value);
+      if (!Number.isInteger(rollCount) || rollCount < 1) {
+        showToast("Bitte eine Rollenanzahl ab 1 eingeben.");
+        document.getElementById("filRollCount").focus();
+        return;
+      }
       const brand = (document.getElementById("filBrand")?.value || "").trim();
       const adminComment = (document.getElementById("filComment")?.value || "").trim();
 
       // Öffentliches Dokument enthält NIEMALS Einkaufspreis, Marke oder Kommentar
-      const publicPayload = {
-        name,
-        material,
-        hex,
-        isDualColor,
-        hex2,
-        bambuCode,
-        surcharge,
-        inStock: true,
-        createdAt: Date.now()
-      };
-      const hasAdminData = hasEk || brand !== "" || adminComment !== "";
-      const costPayload = hasAdminData
-        ? {
-            ...(hasEk ? { purchasePrice: ekRaw, rollCount: 1, totalCost: ekRaw } : {}),
-            ...(brand !== "" ? { brand } : {}),
-            ...(adminComment !== "" ? { adminComment } : {}),
-            costNote: "",
-            updatedAt: Date.now()
-          }
-        : null;
+      const publicPayload = { name, material, hex, isDualColor, hex2, bambuCode, surcharge };
+      // Interne Angaben: beim Bearbeiten nur das speichern, was wirklich geändert wurde.
+      const before = editingFilament ? editingFilament.cost : readFilamentCostFields(null);
+      const costChanges = Object.fromEntries(
+        Object.entries({ purchasePrice, rollCount, brand, adminComment, costNote: document.getElementById("filCostNote").value.trim() })
+          .filter(([key, value]) => value !== before[key])
+      );
+      if ("purchasePrice" in costChanges || "rollCount" in costChanges) {
+        Object.assign(costChanges, {
+          purchasePrice,
+          rollCount,
+          totalCost: purchasePrice === null ? null : Number((purchasePrice * rollCount).toFixed(2))
+        });
+      }
+      const hasCostChanges = Object.keys(costChanges).length > 0;
+      if (hasCostChanges) costChanges.updatedAt = Date.now();
 
+      const editedId = editingFilament?.id || null;
+      const saveBtn = document.getElementById("saveFilamentBtn");
+      saveBtn.disabled = true;
       try {
         if (isCloudConfigured) {
-          const ref = await addDoc(collection(db, "filaments"), publicPayload);
-          if (costPayload) {
-            await setDoc(doc(db, "filament_costs", ref.id), costPayload);
-          }
+          const ref = editedId ? doc(db, "filaments", editedId) : doc(collection(db, "filaments"));
+          const batch = writeBatch(db);
+          if (editedId) batch.update(ref, publicPayload);
+          else batch.set(ref, { ...publicPayload, inStock: true, createdAt: Date.now() });
+          if (hasCostChanges) batch.set(doc(db, "filament_costs", ref.id), costChanges, { merge: true });
+          await batch.commit();
         } else {
-          const newId = "fil-" + Date.now();
-          filaments.push({ id: newId, ...publicPayload });
-          if (costPayload) {
-            filamentCosts[newId] = costPayload;
-          }
+          const id = editedId || "fil-" + Date.now();
+          if (editedId) Object.assign(filaments.find(f => f.id === editedId), publicPayload);
+          else filaments.push({ id, ...publicPayload, inStock: true, createdAt: Date.now() });
+          if (hasCostChanges) filamentCosts[id] = { ...filamentCosts[id], ...costChanges };
           syncDemoStorage();
         }
 
-        document.getElementById("filName").value = "";
-        document.getElementById("filBambuCode").value = "";
-        document.getElementById("filSurcharge").value = "0";
-        document.getElementById("filPurchasePrice").value = "";
-        if (document.getElementById("filBrand")) document.getElementById("filBrand").value = "";
-        if (document.getElementById("filComment")) document.getElementById("filComment").value = "";
-        if (document.getElementById("filIsDualColor")) {
-          document.getElementById("filIsDualColor").checked = false;
-          toggleDualColorFilamentForm();
+        if (editedId) {
+          openAdminFilamentMaterials.add(getMaterialGroup(material));
+          renderAdminFilamentsList();
+          finishFilamentEdit(editedId);
+        } else {
+          resetFilamentForm({ keepMaterial: true });
         }
-        lastSelectedPresetName = "";
-        showToast(`${name} (${material}) angelegt.`);
+        showToast(`${name} (${material}) ${editedId ? "gespeichert" : "angelegt"}.`);
       } catch (err) {
-        console.error("Fehler beim Anlegen des Filaments:", err);
+        console.error("Fehler beim Speichern des Filaments:", err);
         showToast("Speichern fehlgeschlagen: " + (err?.message || "Bitte erneut versuchen"));
+      } finally {
+        saveBtn.disabled = false;
       }
     };
 
-    window.updateFilamentAdminMeta = async function(filId, field, rawVal) {
-      if (!isAdminLoggedIn) return;
-      if (field !== "brand" && field !== "adminComment") return;
-      const value = String(rawVal ?? "").trim();
-      const existingCost = filamentCosts[filId] || {};
-      filamentCosts[filId] = { ...existingCost, [field]: value };
+    function readFilamentCostFields(cost) {
+      return {
+        purchasePrice: typeof cost?.purchasePrice === "number" ? cost.purchasePrice : null,
+        rollCount: Number(cost?.rollCount || 1),
+        brand: String(cost?.brand || "").trim(),
+        adminComment: String(cost?.adminComment || "").trim(),
+        costNote: String(cost?.costNote || "").trim()
+      };
+    }
 
-      try {
-        if (isCloudConfigured) {
-          await setDoc(doc(db, "filament_costs", filId), {
-            [field]: value,
-            updatedAt: Date.now()
-          }, { merge: true });
-        } else {
-          safeStorageSetJSON("ld_demo_filament_costs", filamentCosts);
-        }
-        const listEl = document.getElementById("adminFilamentsList");
-        if (!listEl || !listEl.contains(document.activeElement)) {
-          renderAdminFilamentsList();
-        }
-        showToast(field === "brand" ? "Marke gespeichert (nur Admin)." : "Kommentar gespeichert (nur Admin).");
-      } catch (err) {
-        console.error("Fehler beim Speichern der Admin-Metadaten:", err);
-        showToast("Speichern fehlgeschlagen: " + (err?.message || "Bitte erneut versuchen"));
+    // Auf dem Handy ist das Formular eingeklappt, damit das Lager direkt erreichbar ist.
+    function showFilamentForm(visible) {
+      document.getElementById("filFormBody").classList.toggle("hidden", !visible);
+      document.getElementById("filFormToggleBtn").textContent = visible ? "Schließen" : "+ Anlegen";
+    }
+
+    window.toggleFilamentForm = function() {
+      const visible = document.getElementById("filFormBody").classList.contains("hidden");
+      if (!visible && editingFilament) return cancelFilamentEdit();
+      showFilamentForm(visible);
+    };
+
+    function resetFilamentForm({ keepMaterial = false } = {}) {
+      const material = document.getElementById("filMaterial").value;
+      editingFilament = null;
+      lastSelectedPresetName = "";
+      document.getElementById("filamentForm").reset();
+      if (keepMaterial) document.getElementById("filMaterial").value = material;
+      document.getElementById("filCostNoteWrap").classList.add("hidden");
+      document.getElementById("filFormTitle").textContent = "Neue Rolle anlegen";
+      document.getElementById("filFormIntro").classList.remove("hidden");
+      document.getElementById("saveFilamentBtn").textContent = "Filament hinzufügen";
+      document.getElementById("cancelFilamentEditBtn").classList.add("hidden");
+      toggleDualColorFilamentForm();
+      renderPresetFilamentSwatches();
+    }
+
+    window.editFilament = function(filId) {
+      const f = filaments.find(x => x.id === filId);
+      if (!isAdminLoggedIn || !f) return;
+      resetFilamentForm();
+      const cost = readFilamentCostFields(filamentCosts[filId]);
+      editingFilament = { id: filId, cost };
+
+      const materialSelect = document.getElementById("filMaterial");
+      if (![...materialSelect.options].some(o => o.value === f.material)) {
+        materialSelect.add(new Option(f.material, f.material));
       }
+      const hex = sanitizeHexColor(f.hex);
+      const hex2 = sanitizeHexColor(f.hex2, "#D4AF37");
+      const values = {
+        filName: f.name, filBambuCode: f.bambuCode, filMaterial: f.material,
+        filHex: hex, filHexInput: hex, filHex2: hex2, filHexInput2: hex2,
+        filSurcharge: Number(f.surcharge || 0), filPurchasePrice: cost.purchasePrice,
+        filBrand: cost.brand, filComment: cost.adminComment, filRollCount: cost.rollCount, filCostNote: cost.costNote
+      };
+      Object.entries(values).forEach(([id, value]) => { document.getElementById(id).value = value ?? ""; });
+      document.getElementById("filIsDualColor").checked = isDualColorFilament(f);
+      document.getElementById("filCostNoteWrap").classList.toggle("hidden", !cost.costNote);
+      toggleDualColorFilamentForm();
+      renderPresetFilamentSwatches();
+
+      document.getElementById("filFormTitle").textContent = "Filament bearbeiten";
+      document.getElementById("filFormIntro").classList.add("hidden");
+      document.getElementById("saveFilamentBtn").textContent = "Änderungen speichern";
+      document.getElementById("cancelFilamentEditBtn").classList.remove("hidden");
+      showFilamentForm(true);
+      document.getElementById("filamentFormCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    // Nach dem Bearbeiten zurück zur Rolle in der Liste springen.
+    function finishFilamentEdit(filId) {
+      resetFilamentForm();
+      showFilamentForm(false);
+      const target = document.getElementById(`admin-fil-${filId}`) || document.getElementById("adminFilamentSearchInput");
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    window.cancelFilamentEdit = function() {
+      if (editingFilament) finishFilamentEdit(editingFilament.id);
     };
 
     window.updateFilamentPurchasePrice = async function(filId, rawVal) {
@@ -5944,10 +6158,10 @@
         renderAdminFilamentsList();
         return;
       }
-      const purchasePrice = trimmed === "" ? 0 : Math.round(parsed * 100) / 100;
+      const purchasePrice = trimmed === "" ? null : Math.round(parsed * 100) / 100;
       const existingCost = filamentCosts[filId] || {};
       const rollCount = Number(existingCost.rollCount || 1);
-      const totalCost = Number((purchasePrice * rollCount).toFixed(2));
+      const totalCost = purchasePrice === null ? null : Number((purchasePrice * rollCount).toFixed(2));
 
       try {
         if (isCloudConfigured) {
@@ -5961,7 +6175,7 @@
           filamentCosts[filId] = { ...existingCost, purchasePrice, rollCount, totalCost };
           syncDemoStorage();
         }
-        showToast(`Interner EK auf ${formatPrice(purchasePrice)} aktualisiert.`);
+        showToast(purchasePrice === null ? "Interner EK entfernt." : `Interner EK auf ${formatPrice(purchasePrice)} aktualisiert.`);
       } catch (err) {
         console.error("Fehler beim Aktualisieren des EK:", err);
         showToast("EK konnte nicht gespeichert werden: " + (err?.message || "Bitte erneut versuchen"));
@@ -6027,6 +6241,7 @@
           delete filamentCosts[filId];
           syncDemoStorage();
         }
+        if (editingFilament?.id === filId) resetFilamentForm();
         showToast("Filament entfernt.");
       } catch (err) {
         console.error("Fehler beim Löschen des Filaments:", err);
@@ -6034,74 +6249,26 @@
       }
     };
 
-    // Neue Rollen, die mit einem Tipp ins Lager übernommen werden können.
-    // Die feste Dokument-ID verhindert doppelte Einträge.
-    const NEW_FILAMENTS = [
-      { name: "Aprikose", material: "PLA Pure", bambuCode: "17300", hex: "#FFB673" },
-      { name: "Rosenholz", material: "PLA Wood", bambuCode: "13204", hex: "#4C241C" },
-      { name: "Olive", material: "ABS", bambuCode: "40502", hex: "#789D4A" },
-      { name: "Schwarz", material: "ABS", bambuCode: "40101", hex: "#000000" },
-      { name: "Pink", material: "PETG Translucent", bambuCode: "32200", hex: "#F9C1BD" }
-    ];
-
-    function getMissingNewFilaments() {
-      return NEW_FILAMENTS.filter(n => !filaments.some(f => f.material === n.material && String(f.bambuCode) === n.bambuCode));
-    }
-
-    function renderNewFilamentsImport() {
-      const missing = filaments.length ? getMissingNewFilaments() : [];
-      document.getElementById("newFilamentsImport").innerHTML = missing.length === 0 ? "" : `
-        <div class="p-4 rounded-2xl border border-[#57151E]/30 bg-[#F7F6F2] space-y-3">
-          <div class="text-sm font-semibold text-[#22211F]">Neue Rollen übernehmen</div>
-          <ul class="space-y-1.5">
-            ${missing.map(f => `
-              <li class="flex items-center gap-2 text-xs text-[#6E6A63]">
-                <span class="w-5 h-5 rounded-full border border-black/20 shrink-0" style="background:${f.hex}"></span>
-                <strong class="text-[#22211F]">${f.name}</strong> ${f.material} <span class="font-mono">#${f.bambuCode}</span>
-              </li>`).join("")}
-          </ul>
-          <button type="button" onclick="importNewFilaments(this)" class="w-full py-2.5 rounded-full bg-[#22211F] hover:bg-[#3A3835] text-white text-xs font-medium transition">
-            ${missing.length === 1 ? "1 Rolle" : `${missing.length} Rollen`} ins Lager übernehmen
-          </button>
-        </div>`;
-    }
-
-    window.importNewFilaments = async function(btn) {
-      if (!isAdminLoggedIn || btn.disabled) return;
-      const missing = getMissingNewFilaments();
-      if (!missing.length) return;
-      btn.disabled = true;
-      const now = Date.now();
-      const entries = missing.map((f, idx) => ({
-        id: `bambu-${f.bambuCode}`,
-        data: { ...f, isDualColor: false, hex2: "", surcharge: 0, inStock: true, createdAt: now + idx }
-      }));
-      try {
-        if (isCloudConfigured) {
-          const batch = writeBatch(db);
-          entries.forEach(({ id, data }) => batch.set(doc(db, "filaments", id), data));
-          await batch.commit();
-        } else {
-          entries.forEach(({ id, data }) => filaments.push({ id, ...data }));
-          syncDemoStorage();
-        }
-        showToast(`${entries.length === 1 ? "1 Rolle" : `${entries.length} Rollen`} ins Lager übernommen.`);
-      } catch (err) {
-        console.error("Fehler beim Übernehmen der Filamente:", err);
-        btn.disabled = false;
-        showToast("Übernehmen fehlgeschlagen: " + (err?.message || "Bitte erneut versuchen"));
-      }
+    window.setAdminFilamentSort = function(mode) {
+      adminFilamentSort = mode === "material" ? "material" : "color";
+      openAdminFilamentMaterials = new Set();
+      renderAdminFilamentsList();
     };
 
-    function renderAdminFilamentsList() {
-      renderNewFilamentsImport();
+    window.toggleAdminFilamentMaterial = function(name) {
+      if (!openAdminFilamentMaterials.delete(name)) openAdminFilamentMaterials.add(name);
+      renderAdminFilamentsList();
+    };
+
+    window.renderAdminFilamentsList = function() {
+      renderColorSortSwitch("adminFil", adminFilamentSort, groupFilamentsByMaterial(filaments).length);
       document.getElementById("adminFilCount").textContent = filaments.length;
       const summaryEl = document.getElementById("adminFilInventorySummary");
       const box = document.getElementById("adminFilamentsList");
 
       if (filaments.length === 0) {
         if (summaryEl) summaryEl.textContent = "Noch keine Spulen im Lager.";
-        box.innerHTML = `<p class="py-6 text-sm text-[#6E6A63]">Noch keine Filamente angelegt. Lege links eine Rolle an.</p>`;
+        box.innerHTML = `<p class="py-6 text-sm text-[#6E6A63]">Noch keine Filamente angelegt. Lege zuerst eine Rolle an.</p>`;
         return;
       }
 
@@ -6122,15 +6289,15 @@
         summaryEl.textContent = `${totalRolls} Rollen gesamt • Interner Lagerwert: ${formatPrice(totalInventoryValue)} (nur für Admins sichtbar)`;
       }
 
-      const searchTerm = (document.getElementById("adminFilamentSearchInput")?.value || "").trim().toLowerCase();
-      const sortedFilaments = sortFilaments(filaments).filter(f => {
-        if (!searchTerm) return true;
+      const searchTerm = (document.getElementById("adminFilamentSearchInput")?.value || "").trim();
+      const searchWords = searchTerm.toLocaleLowerCase("de").split(/\s+/).filter(Boolean);
+      const sortedFilaments = sortFilamentsByName(filaments).filter(f => {
         const costInfo = filamentCosts[f.id] || {};
-        const hay = [f.name, f.material, f.bambuCode, costInfo.brand, costInfo.adminComment, costInfo.costNote]
+        const hay = [f.name, f.material, f.bambuCode && `#${f.bambuCode}`, costInfo.brand, costInfo.adminComment, costInfo.costNote]
           .filter(Boolean)
           .join(" ")
-          .toLowerCase();
-        return hay.includes(searchTerm);
+          .toLocaleLowerCase("de");
+        return searchWords.every(word => hay.includes(word));
       });
 
       if (sortedFilaments.length === 0) {
@@ -6138,79 +6305,76 @@
         return;
       }
 
-      box.innerHTML = sortedFilaments.map(f => {
+      const renderRow = f => {
         const costInfo = filamentCosts[f.id] || {};
         const ekVal = typeof costInfo.purchasePrice === "number" ? costInfo.purchasePrice.toFixed(2) : "";
         const rollBadge = Number(costInfo.rollCount || 1) > 1 ? `<span class="px-1.5 py-0.5 rounded-md bg-[#EFECE6] text-[#22211F] text-[10px] font-semibold">${costInfo.rollCount}× Rollen</span>` : "";
         const codeBadge = f.bambuCode ? `<span class="font-mono text-[11px] text-[#6E6A63]">#${escapeHtml(String(f.bambuCode))}</span>` : "";
         const brandBadge = costInfo.brand ? `<span class="px-1.5 py-0.5 rounded-md bg-[#57151E]/10 text-[#57151E] text-[10px] font-semibold">🔒 ${escapeHtml(costInfo.brand)}</span>` : "";
-        const noteLine = costInfo.costNote ? `<div class="text-[11px] text-[#6E6A63] truncate">${escapeHtml(costInfo.costNote)}</div>` : "";
+        const noteLine = [costInfo.adminComment, costInfo.costNote].filter(Boolean)
+          .map(note => `<div class="text-[11px] text-[#6E6A63] break-words">🔒 ${escapeHtml(note)}</div>`).join("");
 
         return `
-        <div class="py-3.5 space-y-2.5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div class="flex items-center gap-3 min-w-0">
+        <div id="admin-fil-${escapeHtml(f.id)}" class="py-3.5">
+          <div class="flex items-start gap-3">
+            <div class="flex items-start gap-3 min-w-0 flex-1">
               <span class="w-6 h-6 rounded-full border border-black/15 shrink-0" style="${getFilamentSwatchStyle(f)}"></span>
               <div class="min-w-0">
                 <div class="text-sm font-semibold text-[#22211F] flex items-center gap-1.5 flex-wrap">
-                  <span class="truncate">${escapeHtml(f.name)}</span>
+                  <span>${escapeHtml(f.name)}</span>
                   <span class="text-xs font-normal text-[#6E6A63]">(${escapeHtml(f.material)})</span>
                   ${codeBadge}
                   ${rollBadge}
                   ${brandBadge}
                 </div>
-                <div class="text-[11px] ${f.inStock ? "text-emerald-700" : "text-[#8C7765]"}">
-                  ${f.inStock ? "● Vorrätig (im Shop sichtbar)" : "○ Nicht vorrätig (für Kunden unsichtbar)"}
-                </div>
                 ${noteLine}
               </div>
             </div>
-            <div class="flex items-center justify-end gap-2 shrink-0 flex-wrap">
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="editFilament('${f.id}')" class="px-3 py-1.5 rounded-full text-xs font-medium border border-[#E2DFD7] bg-white text-[#57151E] hover:bg-[#EFECE6] transition">Bearbeiten</button>
+              <button type="button" onclick="deleteFilament('${f.id}')" class="text-xs text-[#6E6A63] hover:text-red-600 w-8 h-8" title="Löschen">✕</button>
+            </div>
+          </div>
+          <div class="mt-2 sm:pl-9 flex items-center gap-1.5 sm:gap-2">
               <label class="inline-flex items-center gap-1 text-[11px] text-[#57151E] bg-[#57151E]/[0.05] border border-[#57151E]/25 rounded-xl px-2 py-1" title="Interner Einkaufspreis pro Rolle (nur für Admins)">
                 <span class="font-semibold">EK</span>
                 <input type="number" step="0.01" min="0" value="${ekVal}" placeholder="0.00"
                   onchange="updateFilamentPurchasePrice('${f.id}', this.value)"
-                  class="w-14 bg-transparent text-xs font-semibold text-[#57151E] text-right focus:outline-none" />
+                  class="w-14 [&::-webkit-inner-spin-button]:appearance-none bg-transparent text-xs font-semibold text-[#57151E] text-right focus:outline-none" />
                 <span>€</span>
               </label>
               <label class="inline-flex items-center gap-1 text-[11px] text-[#6E6A63] bg-[#F7F6F2] border border-[#E2DFD7] rounded-xl px-2 py-1" title="Öffentlicher Kunden-Aufpreis in Euro">
                 <span>+</span>
                 <input type="number" step="0.5" value="${Number(f.surcharge || 0)}"
                   onchange="updateFilamentSurcharge('${f.id}', this.value)"
-                  class="w-12 bg-transparent text-xs font-semibold text-[#22211F] text-right focus:outline-none" />
+                  class="w-9 sm:w-12 [&::-webkit-inner-spin-button]:appearance-none bg-transparent text-xs font-semibold text-[#22211F] text-right focus:outline-none" />
                 <span>€</span>
               </label>
               <button type="button" onclick="toggleFilamentStock('${f.id}', ${!f.inStock})"
-                class="px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+                title="${f.inStock ? "Im Shop sichtbar" : "Für Kunden unsichtbar"}" class="ml-auto shrink-0 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium border transition ${
                   f.inStock
                     ? "bg-[#22211F] text-white border-[#22211F]"
                     : "bg-[#F7F6F2] text-[#6E6A63] border-[#E2DFD7]"
                 }">
                 ${f.inStock ? "Vorrätig" : "Leer"}
               </button>
-              <button type="button" onclick="deleteFilament('${f.id}')" class="text-xs text-[#6E6A63] hover:text-red-600 px-1.5" title="Löschen">✕</button>
-            </div>
-          </div>
-
-          <!-- Admin-exklusive Felder: Marke & Kommentar -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-9">
-            <label class="flex items-center gap-1.5 text-[11px] text-[#57151E] bg-[#57151E]/[0.04] border border-[#57151E]/20 rounded-xl px-2.5 py-1.5" title="Marke (nur für Admins sichtbar)">
-              <span class="font-semibold shrink-0">🔒 Marke:</span>
-              <input type="text" value="${escapeHtml(costInfo.brand || "")}" placeholder="Marke eingeben …"
-                onchange="updateFilamentAdminMeta('${f.id}', 'brand', this.value)"
-                class="w-full min-w-0 bg-transparent text-xs text-[#22211F] placeholder:text-[#9A948C] focus:outline-none" />
-            </label>
-            <label class="flex items-center gap-1.5 text-[11px] text-[#57151E] bg-[#57151E]/[0.04] border border-[#57151E]/20 rounded-xl px-2.5 py-1.5" title="Kommentar (nur für Admins sichtbar)">
-              <span class="font-semibold shrink-0">🔒 Kommentar:</span>
-              <input type="text" value="${escapeHtml(costInfo.adminComment || "")}" placeholder="Kommentar eingeben …"
-                onchange="updateFilamentAdminMeta('${f.id}', 'adminComment', this.value)"
-                class="w-full min-w-0 bg-transparent text-xs text-[#22211F] placeholder:text-[#9A948C] focus:outline-none" />
-            </label>
           </div>
         </div>
       `;
-      }).join("");
-    }
+      };
+
+      if (adminFilamentSort === "material") {
+        const groups = groupFilamentsByMaterial(sortedFilaments);
+        box.innerHTML = `<div class="space-y-2">${buildMaterialGroupsHtml(groups, renderRow, {
+          openGroups: searchWords.length ? new Set(groups.map(g => g.name)) : openAdminFilamentMaterials,
+          selectedIds: [],
+          handlerName: "toggleAdminFilamentMaterial",
+          bodyClass: "px-2 sm:px-3 divide-y divide-[#E2DFD7]"
+        })}</div>`;
+      } else {
+        box.innerHTML = `<div class="divide-y divide-[#E2DFD7]">${sortedFilaments.map(renderRow).join("")}</div>`;
+      }
+    };
 
     // --- Admin: Kategorien ---
     window.addCategory = async function(e) {
