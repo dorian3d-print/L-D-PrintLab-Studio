@@ -704,6 +704,8 @@
                   <option value="PLA Silk+">PLA Silk+</option>
                   <option value="PLA Silk">PLA Silk</option>
                   <option value="PLA+">PLA+</option>
+                  <option value="PLA Pure">PLA Pure</option>
+                  <option value="PLA Wood">PLA Wood</option>
                   <option value="PETG Basic">PETG Basic</option>
                   <option value="PETG Matte">PETG Matte</option>
                   <option value="PETG Translucent">PETG Translucent</option>
@@ -784,6 +786,7 @@
                 <p id="adminFilInventorySummary" class="text-[11px] text-[#6E6A63] mt-0.5"></p>
               </div>
             </div>
+            <div id="newFilamentsImport"></div>
             <div>
               <input type="text" id="adminFilamentSearchInput" oninput="renderAdminFilamentsList()" placeholder="Filament nach Farbe, Material, Bambu-Code, Marke oder Kommentar suchen …" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/60 text-xs text-[#22211F] focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="Filamente durchsuchen" />
             </div>
@@ -1480,6 +1483,11 @@
                 <td class="py-2.5 px-3 sm:px-4 align-top text-[#22211F]">Deko, Wohnung, Alltag</td>
               </tr>
               <tr>
+                <td class="py-2.5 px-3 sm:px-4 font-semibold text-[#22211F] align-top whitespace-nowrap">PLA Pure</td>
+                <td class="py-2.5 px-3 sm:px-4 align-top">Besonders reines PLA aus nur fünf geprüften Inhaltsstoffen (bis ca. 55 °C)</td>
+                <td class="py-2.5 px-3 sm:px-4 align-top text-[#22211F]">Kinderspielzeug &amp; Dinge, die man oft in der Hand hält</td>
+              </tr>
+              <tr>
                 <td class="py-2.5 px-3 sm:px-4 font-semibold text-[#22211F] align-top whitespace-nowrap">PETG</td>
                 <td class="py-2.5 px-3 sm:px-4 align-top">Zäher, schlagfester und wärmebeständiger (bis ca. 70 °C)</td>
                 <td class="py-2.5 px-3 sm:px-4 align-top text-[#22211F]">Deko, Wohnung, Küche, Bad, mechanische Halter</td>
@@ -2100,6 +2108,8 @@
       "pla silk",
       "pla translucent",
       "pla+",
+      "pla pure",
+      "pla wood",
       "pla",
       "petg basic",
       "petg matte",
@@ -5984,7 +5994,67 @@
       }
     };
 
+    // Neue Rollen, die mit einem Tipp ins Lager übernommen werden können.
+    // Die feste Dokument-ID verhindert doppelte Einträge.
+    const NEW_FILAMENTS = [
+      { name: "Aprikose", material: "PLA Pure", bambuCode: "17300", hex: "#FFB673" },
+      { name: "Rosenholz", material: "PLA Wood", bambuCode: "13204", hex: "#4C241C" },
+      { name: "Olive", material: "ABS", bambuCode: "40502", hex: "#789D4A" },
+      { name: "Schwarz", material: "ABS", bambuCode: "40101", hex: "#000000" },
+      { name: "Pink", material: "PETG Translucent", bambuCode: "32200", hex: "#F9C1BD" }
+    ];
+
+    function getMissingNewFilaments() {
+      return NEW_FILAMENTS.filter(n => !filaments.some(f => f.material === n.material && String(f.bambuCode) === n.bambuCode));
+    }
+
+    function renderNewFilamentsImport() {
+      const missing = filaments.length ? getMissingNewFilaments() : [];
+      document.getElementById("newFilamentsImport").innerHTML = missing.length === 0 ? "" : `
+        <div class="p-4 rounded-2xl border border-[#57151E]/30 bg-[#F7F6F2] space-y-3">
+          <div class="text-sm font-semibold text-[#22211F]">Neue Rollen übernehmen</div>
+          <ul class="space-y-1.5">
+            ${missing.map(f => `
+              <li class="flex items-center gap-2 text-xs text-[#6E6A63]">
+                <span class="w-5 h-5 rounded-full border border-black/20 shrink-0" style="background:${f.hex}"></span>
+                <strong class="text-[#22211F]">${f.name}</strong> ${f.material} <span class="font-mono">#${f.bambuCode}</span>
+              </li>`).join("")}
+          </ul>
+          <button type="button" onclick="importNewFilaments(this)" class="w-full py-2.5 rounded-full bg-[#22211F] hover:bg-[#3A3835] text-white text-xs font-medium transition">
+            ${missing.length === 1 ? "1 Rolle" : `${missing.length} Rollen`} ins Lager übernehmen
+          </button>
+        </div>`;
+    }
+
+    window.importNewFilaments = async function(btn) {
+      if (!isAdminLoggedIn || btn.disabled) return;
+      const missing = getMissingNewFilaments();
+      if (!missing.length) return;
+      btn.disabled = true;
+      const now = Date.now();
+      const entries = missing.map((f, idx) => ({
+        id: `bambu-${f.bambuCode}`,
+        data: { ...f, isDualColor: false, hex2: "", surcharge: 0, inStock: true, createdAt: now + idx }
+      }));
+      try {
+        if (isCloudConfigured) {
+          const batch = writeBatch(db);
+          entries.forEach(({ id, data }) => batch.set(doc(db, "filaments", id), data));
+          await batch.commit();
+        } else {
+          entries.forEach(({ id, data }) => filaments.push({ id, ...data }));
+          syncDemoStorage();
+        }
+        showToast(`${entries.length === 1 ? "1 Rolle" : `${entries.length} Rollen`} ins Lager übernommen.`);
+      } catch (err) {
+        console.error("Fehler beim Übernehmen der Filamente:", err);
+        btn.disabled = false;
+        showToast("Übernehmen fehlgeschlagen: " + (err?.message || "Bitte erneut versuchen"));
+      }
+    };
+
     function renderAdminFilamentsList() {
+      renderNewFilamentsImport();
       document.getElementById("adminFilCount").textContent = filaments.length;
       const summaryEl = document.getElementById("adminFilInventorySummary");
       const box = document.getElementById("adminFilamentsList");
