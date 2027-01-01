@@ -416,6 +416,10 @@
               Beim Mehrfarbdruck werden mehrere Farben in einem einzigen Modell verwendet. So können verschiedene Bereiche oder Details unterschiedliche Farben haben.
             </div>
             <p id="customColorHelp" class="text-[11px] text-[#6E6A63] mb-2">Verteile die bestellte Stückzahl auf die gewünschten Farben.</p>
+            <div id="customColorSort" class="hidden mb-2.5 p-1 rounded-full bg-[#EFECE6] grid grid-cols-2 gap-1" role="group" aria-label="Farben sortieren">
+              <button type="button" id="customSortBtnColor" onclick="setCustomColorSort('color')" class="py-2 rounded-full text-xs font-medium transition">Nach Farbe</button>
+              <button type="button" id="customSortBtnMaterial" onclick="setCustomColorSort('material')" class="py-2 rounded-full text-xs font-medium transition">Nach Material</button>
+            </div>
             <div id="customInStockChips" class="grid grid-cols-2 gap-2"></div>
           </div>
 
@@ -645,7 +649,7 @@
                   <button type="button" onclick="selectAllFilamentsForProduct()" class="text-[11px] text-[#57151E] underline">Alle wählen</button>
                 </div>
                 <div id="productFilamentCheckboxes" class="grid grid-cols-1 gap-3 max-h-72 overflow-y-auto p-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50"></div>
-                <p class="text-[11px] text-[#6E6A63] mt-1">Hake alle verfügbaren Farben an und wähle mit <span class="font-semibold text-[#57151E]">★ Standard</span> die Farbe aus, die im Katalog zuerst angezeigt wird (weitere Farben lassen sich dort aufklappen). Rechts optional eigener Aufpreis (€).</p>
+                <p class="text-[11px] text-[#6E6A63] mt-1">Hake alle verfügbaren Farben an und wähle mit <span class="font-semibold text-[#57151E]">★ Standard</span> die Farbe aus, die im Katalog zuerst angezeigt wird. Rechts optional eigener Aufpreis (€).</p>
               </div>
 
               <button type="submit" id="saveProductBtn" class="w-full py-3 rounded-full bg-[#22211F] hover:bg-[#3A3835] text-white font-medium text-sm transition">
@@ -1842,7 +1846,6 @@
     let selectedModalSizeIndex = 0;
     let uploadedImagesList = [];
     let lastSelectedPresetName = "";
-    const expandedProductColors = new Set();
 
     window._galleryRegistry = {
       "dual-color-guide": {
@@ -3154,83 +3157,21 @@
       renderCatalog();
     };
 
-    function buildSingleColorRowHtml(product, f) {
-      const extraTag = formatSurchargeTag(getFilamentSurchargeForProduct(product, f));
-      return `
-        <div class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-2xl text-xs bg-[#F7F6F2] border border-[#E2DFD7] text-[#22211F]">
-          <span class="flex items-center gap-2.5 min-w-0">
-            <span class="w-[18px] h-[18px] rounded-full border border-black/20 shadow-sm shrink-0" style="${getFilamentSwatchStyle(f)}"></span>
-            <span class="leading-snug">${escapeHtml(f.name)} <span class="text-[#6E6A63]">(${escapeHtml(f.material)})</span></span>
-          </span>
-          ${extraTag ? `<span class="shrink-0 px-2 py-0.5 rounded-full bg-[#EFECE6] font-semibold text-[#57151E] text-[11px]">${escapeHtml(extraTag)}</span>` : ""}
-        </div>
-      `;
-    }
-
+    // Katalogkarte: nur die Standardfarbe und die Anzahl weiterer Farben. Alle Farben zeigt das Bestellfenster.
     function buildProductCatalogColorsHtml(product) {
-      const orderedColors = getOrderedAvailableFilamentsForProduct(product);
-      if (orderedColors.length === 0) {
-        return `<p class="text-xs text-[#8C7765]">Aktuell keine Filamentfarbe auf Lager</p>`;
+      const [mainColor, ...otherColors] = getOrderedAvailableFilamentsForProduct(product);
+      if (!mainColor) {
+        return `<p class="text-xs text-[#736D64]">Aktuell keine Filamentfarbe auf Lager</p>`;
       }
-
-      const extraCount = orderedColors.length - 1;
-      const isExpanded = expandedProductColors.has(product.id);
-      const safeProdId = escapeHtml(String(product.id).replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
-
-      if (extraCount === 0) {
-        return `
-          <div class="grid grid-cols-1 gap-2">
-            ${buildSingleColorRowHtml(product, orderedColors[0])}
-          </div>
-        `;
-      }
-
-      if (!isExpanded) {
-        const moreLabel = extraCount === 1 ? "+ 1 weitere Farbe" : `+ ${extraCount} weitere Farben`;
-        return `
-          <div class="grid grid-cols-1 gap-2">
-            ${buildSingleColorRowHtml(product, orderedColors[0])}
-            <button type="button" onclick="toggleProductColors('${safeProdId}')" aria-expanded="false"
-              class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-medium bg-[#EFECE6] hover:bg-[#E2DFD7] text-[#57151E] border border-[#E2DFD7] transition cursor-pointer">
-              <span>${moreLabel}</span>
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-              </svg>
-            </button>
-          </div>
-        `;
-      }
-
+      const extraTag = formatSurchargeTag(getFilamentSurchargeForProduct(product, mainColor));
       return `
-        <div class="space-y-2">
-          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 gap-2">
-            ${orderedColors.map(f => buildSingleColorRowHtml(product, f)).join("")}
-          </div>
-          <button type="button" onclick="toggleProductColors('${safeProdId}')" aria-expanded="true"
-            class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-medium bg-[#EFECE6] hover:bg-[#E2DFD7] text-[#57151E] border border-[#E2DFD7] transition cursor-pointer">
-            <span>Weniger anzeigen</span>
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path fill-rule="evenodd" d="M14.77 12.79a.75.75 0 01-1.06-.02L10 8.832 6.29 12.77a.75.75 0 11-1.08-1.04l4.25-4.5a.75.75 0 011.08 0l4.25 4.5a.75.75 0 01-.02 1.06z" clip-rule="evenodd" />
-            </svg>
-          </button>
+        <div class="flex items-center gap-2.5 text-xs text-[#22211F]">
+          <span class="w-[18px] h-[18px] rounded-full border border-black/20 shadow-sm shrink-0" style="${getFilamentSwatchStyle(mainColor)}"></span>
+          <span class="min-w-0 leading-snug">${escapeHtml(mainColor.name)} <span class="text-[#6E6A63]">(${escapeHtml(mainColor.material)})</span>${extraTag ? ` <span class="font-semibold text-[#57151E] whitespace-nowrap">${escapeHtml(extraTag)}</span>` : ""}</span>
+          ${otherColors.length ? `<span class="ml-auto shrink-0 whitespace-nowrap text-[#6E6A63]">+ ${otherColors.length} weitere</span>` : ""}
         </div>
       `;
     }
-
-    window.toggleProductColors = function(productId) {
-      if (expandedProductColors.has(productId)) {
-        expandedProductColors.delete(productId);
-      } else {
-        expandedProductColors.add(productId);
-      }
-      const product = products.find(p => p.id === productId);
-      const container = document.getElementById(`product-colors-${productId}`);
-      if (product && container) {
-        container.innerHTML = buildProductCatalogColorsHtml(product);
-      } else {
-        renderCatalog();
-      }
-    };
 
     function renderCatalog() {
       const grid = document.getElementById("productGrid");
@@ -3319,9 +3260,7 @@
                   <div class="text-[11px] font-semibold uppercase tracking-wider text-[#6E6A63] mb-2">
                     Verfügbare Farben &amp; Materialien
                   </div>
-                  <div id="product-colors-${escapeHtml(String(p.id))}">
-                    ${buildProductCatalogColorsHtml(p)}
-                  </div>
+                  ${buildProductCatalogColorsHtml(p)}
                 </div>
               </div>
 
@@ -3384,6 +3323,8 @@
     let customColorsExpanded = false;
     let modalColorSort = "color"; // "color" = Farbverlauf (Standard), "material" = Gruppen je Material
     let openModalMaterials = new Set();
+    let customColorSort = "color";
+    let openCustomMaterials = new Set();
 
     // Reihenfolge und Überschriften der Materialgruppen. Längere Namen vor "PLA" prüfen.
     const MATERIAL_GROUPS = ["PLA", "PLA Pure", "PLA Wood", "PETG", "ABS", "ASA", "TPU"];
@@ -3414,13 +3355,24 @@
       renderOrderModalColorOptions(getOrderedAvailableFilamentsForProduct(activeOrderProduct));
     };
 
-    function buildMaterialGroupsHtml(groups, renderCard) {
+    window.setCustomColorSort = function(mode) {
+      customColorSort = mode === "material" ? "material" : "color";
+      openCustomMaterials = new Set(filaments.filter(f => selectedCustomFilamentIds.includes(f.id)).map(f => getMaterialGroup(f.material)));
+      renderCustomInStockChips();
+    };
+
+    window.toggleCustomMaterial = function(name) {
+      if (!openCustomMaterials.delete(name)) openCustomMaterials.add(name);
+      renderCustomInStockChips();
+    };
+
+    function buildMaterialGroupsHtml(groups, renderCard, { openGroups, selectedIds, handlerName }) {
       return groups.map(group => {
-        const isOpen = openModalMaterials.has(group.name);
-        const selectedCount = group.colors.filter(f => selectedModalFilamentIds.includes(f.id)).length;
+        const isOpen = openGroups.has(group.name);
+        const selectedCount = group.colors.filter(f => selectedIds.includes(f.id)).length;
         return `
           <div class="col-span-2 rounded-2xl border border-[#E2DFD7] overflow-hidden">
-            <button type="button" onclick="toggleModalMaterial('${group.name}')" aria-expanded="${isOpen}"
+            <button type="button" onclick="${handlerName}('${group.name}')" aria-expanded="${isOpen}"
               class="w-full px-4 py-3 flex items-center gap-2.5 text-left bg-[#F7F6F2] hover:bg-[#EFECE6] transition">
               <span class="font-display text-base font-bold text-[#22211F]">${group.name}</span>
               <span class="text-xs text-[#6E6A63]">${group.colors.length} ${group.colors.length === 1 ? "Farbe" : "Farben"}</span>
@@ -3432,11 +3384,11 @@
       }).join("");
     }
 
-    function renderModalColorSortSwitch(groupCount) {
-      document.getElementById("modalColorSort").classList.toggle("hidden", groupCount < 2);
-      [["modalSortBtnColor", "color"], ["modalSortBtnMaterial", "material"]].forEach(([id, mode]) => {
-        const btn = document.getElementById(id);
-        const active = modalColorSort === mode;
+    function renderColorSortSwitch(prefix, currentMode, groupCount) {
+      document.getElementById(`${prefix}ColorSort`).classList.toggle("hidden", groupCount < 2);
+      [["Color", "color"], ["Material", "material"]].forEach(([suffix, mode]) => {
+        const btn = document.getElementById(`${prefix}SortBtn${suffix}`);
+        const active = currentMode === mode;
         ["bg-white", "text-[#22211F]", "shadow-sm"].forEach(cls => btn.classList.toggle(cls, active));
         btn.classList.toggle("text-[#6E6A63]", !active);
         btn.setAttribute("aria-pressed", active ? "true" : "false");
@@ -3515,9 +3467,11 @@
         `;
       };
       const materialGroups = groupFilamentsByMaterial(availableColors);
-      renderModalColorSortSwitch(materialGroups.length);
+      renderColorSortSwitch("modal", modalColorSort, materialGroups.length);
       box.innerHTML = modalColorSort === "material"
-        ? buildMaterialGroupsHtml(materialGroups, renderColorCard)
+        ? buildMaterialGroupsHtml(materialGroups, renderColorCard, {
+            openGroups: openModalMaterials, selectedIds: selectedModalFilamentIds, handlerName: "toggleModalMaterial"
+          })
         : visibleColors.map(renderColorCard).join("") +
           buildColorExpanderHtml(availableColors.length, visibleColors.length, modalColorsExpanded, "toggleModalColors");
     }
@@ -4033,12 +3987,12 @@
       const noColorSelected = selectedCustomFilamentIds.length === 0;
       const flexibleCardHtml = `
         <button type="button" onclick="pickCustomColorById('')" aria-pressed="${noColorSelected ? "true" : "false"}"
-          class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs border transition ${noColorSelected ? "bg-[#EFECE6] border-[#22211F] font-semibold" : "bg-white border-[#E2DFD7] hover:border-[#57151E]"}">
+          class="w-full ${customColorSort === "material" ? "col-span-2 " : ""}flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs border transition ${noColorSelected ? "bg-[#EFECE6] border-[#22211F] font-semibold" : "bg-white border-[#E2DFD7] hover:border-[#57151E]"}">
           <span class="w-9 h-9 rounded-full border border-dashed border-[#6E6A63] bg-white flex items-center justify-center text-xs text-[#6E6A63] shrink-0">?</span>
           <span class="min-w-0 flex-1"><span class="block text-[11px] font-semibold text-[#22211F]">Nach Absprache</span><span class="block text-[10px] text-[#6E6A63]">Keine feste Farbe festgelegt</span></span>
         </button>`;
       const visibleFils = getVisibleColors(inStockFils, selectedCustomFilamentIds, customColorsExpanded);
-      const filCardsHtml = visibleFils.map(f => {
+      const renderColorCard = f => {
         const isSelected = selectedCustomFilamentIds.includes(f.id);
         const colorQty = quantityById.get(f.id) || 0;
         const extraTag = formatSurchargeTag(f.surcharge);
@@ -4052,14 +4006,19 @@
               <span class="relative w-10 h-10 rounded-full border border-black/20 shadow-sm shrink-0 inline-flex items-center justify-center" style="${getFilamentSwatchStyle(f)}">
                 ${isSelected ? `<span class="text-[10px] font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">${customColorMode === "multi" || getCustomOrderQuantity() === 1 ? "✓" : `${colorQty}×`}</span>` : ""}
               </span>
-              <span class="min-w-0 flex-1 flex flex-col justify-center"><span class="block text-[11px] leading-tight font-semibold text-[#22211F]">${escapeHtml(f.name)}</span><span class="block text-[10px] leading-tight text-[#6E6A63] mt-0.5">${escapeHtml(f.material)}</span></span>
-              ${extraTag ? `<span class="text-[10px] font-semibold text-[#57151E] shrink-0">${escapeHtml(extraTag)}</span>` : ""}
+              <span class="min-w-0 flex-1 flex flex-col justify-center"><span class="block text-[11px] leading-tight font-semibold text-[#22211F]">${escapeHtml(f.name)}</span><span class="block text-[10px] leading-tight text-[#6E6A63] mt-0.5">${escapeHtml(f.material)}</span>${extraTag ? `<span class="block text-[10px] leading-tight font-semibold text-[#57151E] mt-0.5">${escapeHtml(extraTag)}</span>` : ""}</span>
             </button>
             ${isSelected && customColorMode !== "multi" && getCustomOrderQuantity() > 1 ? `<span class="flex items-center gap-1 shrink-0"><button type="button" onclick="adjustCustomFilamentQuantity('${safeId}',-1)" aria-label="${escapeHtml(f.name)} ein Stück weniger" class="w-7 h-7 rounded-full border border-[#D6D1C7] bg-white text-[#22211F] font-semibold disabled:opacity-30">−</button><span class="w-4 text-center text-xs font-semibold tabular-nums">${colorQty}</span><button type="button" onclick="adjustCustomFilamentQuantity('${safeId}',1)" aria-label="${escapeHtml(f.name)} ein Stück mehr" class="w-7 h-7 rounded-full border border-[#D6D1C7] bg-white text-[#22211F] font-semibold disabled:opacity-30" ${canIncrement ? "" : "disabled"}>+</button></span>` : ""}
           </div>`;
-      }).join("");
-      box.innerHTML = flexibleCardHtml + filCardsHtml +
-        buildColorExpanderHtml(inStockFils.length, visibleFils.length, customColorsExpanded, "toggleCustomColors");
+      };
+      const materialGroups = groupFilamentsByMaterial(inStockFils);
+      renderColorSortSwitch("custom", customColorSort, materialGroups.length);
+      box.innerHTML = flexibleCardHtml + (customColorSort === "material"
+        ? buildMaterialGroupsHtml(materialGroups, renderColorCard, {
+            openGroups: openCustomMaterials, selectedIds: selectedCustomFilamentIds, handlerName: "toggleCustomMaterial"
+          })
+        : visibleFils.map(renderColorCard).join("") +
+          buildColorExpanderHtml(inStockFils.length, visibleFils.length, customColorsExpanded, "toggleCustomColors"));
       updateCustomEmailTemplate();
     };
 
