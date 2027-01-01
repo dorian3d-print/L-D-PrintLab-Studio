@@ -3427,7 +3427,7 @@
               ${selectedCount ? `<span class="text-xs font-semibold text-[#57151E]">✓ ${selectedCount} gewählt</span>` : ""}
               <svg class="w-4 h-4 ml-auto shrink-0 text-[#57151E] transition-transform ${isOpen ? "rotate-180" : ""}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" /></svg>
             </button>
-            ${isOpen ? `<div class="grid grid-cols-2 gap-2 p-2 border-t border-[#E2DFD7]">${group.colors.map(renderCard).join("")}</div>` : ""}
+            ${isOpen ? `<div class="grid grid-cols-2 gap-1 p-1 sm:gap-2 sm:p-2 border-t border-[#E2DFD7]">${group.colors.map(renderCard).join("")}</div>` : ""}
           </div>`;
       }).join("");
     }
