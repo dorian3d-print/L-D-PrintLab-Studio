@@ -6729,48 +6729,63 @@
       };
     }
 
+    // Einkaufspreis der zuletzt übernommenen Rolle, damit spätere Änderungen im Lager nachgezogen werden.
+    let calcAppliedInventoryPrice = "";
+
+    function getInventoryPriceText(filId) {
+      const price = filamentCosts[filId]?.purchasePrice;
+      return typeof price === "number" && price >= 0 ? calcFormatDeNumber(price) : "";
+    }
+
+    // Erst Farbname A–Z, dann Material in derselben Reihenfolge wie bei der Farbauswahl.
+    function sortFilamentsByName(list) {
+      const groupRank = f => {
+        const index = MATERIAL_GROUPS.indexOf(getMaterialGroup(f.material));
+        return index === -1 ? MATERIAL_GROUPS.length : index;
+      };
+      return [...list].sort((a, b) =>
+        String(a.name || "").trim().localeCompare(String(b.name || "").trim(), "de", { sensitivity: "base", numeric: true }) ||
+        groupRank(a) - groupRank(b) ||
+        getMaterialRank(a.material) - getMaterialRank(b.material) ||
+        String(a.material || "").localeCompare(String(b.material || ""), "de"));
+    }
+
     window.refreshCalculatorInventoryPicker = function() {
       const wrap = document.getElementById("calcInventoryPickerWrap");
       const sel = document.getElementById("calcInventoryFilamentSelect");
       if (!wrap || !sel || !isAdminLoggedIn) return;
 
-      const withCosts = sortFilaments(filaments).filter(f => {
-        const c = filamentCosts[f.id];
-        return c && typeof c.purchasePrice === "number" && c.purchasePrice >= 0;
-      });
-
-      if (withCosts.length === 0) {
-        wrap.classList.add("hidden");
-        return;
-      }
-
-      wrap.classList.remove("hidden");
+      wrap.classList.toggle("hidden", filaments.length === 0);
       const prevVal = sel.value;
       sel.innerHTML = `<option value="">— Filamentrolle auswählen oder unten manuell eingeben —</option>` +
-        withCosts.map(f => {
-          const c = filamentCosts[f.id];
-          const brandStr = c.brand ? ` [${escapeHtml(c.brand)}]` : "";
-          const ekStr = calcFormatDeNumber(c.purchasePrice);
-          return `<option value="${f.id}">${escapeHtml(f.name)} (${escapeHtml(f.material)})${brandStr} – ${ekStr} €/kg</option>`;
+        sortFilamentsByName(filaments).map(f => {
+          const brand = filamentCosts[f.id]?.brand;
+          const brandStr = brand ? ` [${escapeHtml(brand)}]` : "";
+          const priceText = getInventoryPriceText(f.id);
+          return `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name)} (${escapeHtml(f.material)})${brandStr} – ${priceText ? `${priceText} €/kg` : "EK fehlt"}</option>`;
         }).join("");
-      if ([...sel.options].some(o => o.value === prevVal)) {
-        sel.value = prevVal;
+      if (!prevVal || !filaments.some(f => f.id === prevVal)) return;
+      sel.value = prevVal;
+
+      // Preis der gewählten Rolle wurde im Lager geändert: nachziehen, sofern nicht von Hand überschrieben.
+      const inputEl = document.getElementById("calcActualFilamentKg");
+      const priceText = getInventoryPriceText(prevVal);
+      if (inputEl && priceText !== calcAppliedInventoryPrice && inputEl.value.trim() === calcAppliedInventoryPrice) {
+        inputEl.value = calcAppliedInventoryPrice = priceText;
+        calcUpdateAll();
       }
     };
 
     window.calcApplyInventoryFilament = function(filId) {
-      if (!isAdminLoggedIn || !filId) return;
-      const c = filamentCosts[filId];
-      if (!c || typeof c.purchasePrice !== "number") return;
       const inputEl = document.getElementById("calcActualFilamentKg");
-      if (inputEl) {
-        inputEl.value = calcFormatDeNumber(c.purchasePrice);
-        calcUpdateAll();
-        const f = filaments.find(x => x.id === filId);
-        if (f) {
-          showToast(`EK ${calcFormatDeNumber(c.purchasePrice)} €/kg (${f.name}) übernommen.`);
-        }
-      }
+      const f = filaments.find(x => x.id === filId);
+      if (!isAdminLoggedIn || !f || !inputEl) return;
+      const priceText = getInventoryPriceText(filId);
+      inputEl.value = calcAppliedInventoryPrice = priceText;
+      calcUpdateAll();
+      showToast(priceText
+        ? `EK ${priceText} €/kg (${f.name}) übernommen.`
+        : `Für ${f.name} (${f.material}) ist noch kein EK hinterlegt. Trag ihn unten oder bei den Filamentrollen ein.`);
     };
 
     function buildTemplateRecordFromSnapshot(existingRecord = null, customTitle = null) {
