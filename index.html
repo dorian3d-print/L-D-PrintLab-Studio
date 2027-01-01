@@ -248,6 +248,9 @@
       <!-- Produkt-Grid -->
       <div id="productGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
 
+      <!-- Archivordner mit Saisonmodellen -->
+      <div id="seasonArchive" class="hidden"></div>
+
       <!-- Leerer Katalog -->
       <div id="emptyCatalogState" class="hidden bg-white rounded-3xl border border-[#E2DFD7] p-10 text-center max-w-lg mx-auto space-y-3">
         <p class="font-display text-lg font-semibold text-[#22211F]">Aktuell sind noch keine Modelle eingestellt</p>
@@ -3131,13 +3134,7 @@
 
     function renderCategoryPills() {
       const box = document.getElementById("categoryPills");
-      // Kategorien, deren Modelle alle im Archiv liegen, werden ausgeblendet.
-      const visibleCats = categories.map(c => c.name).filter(name => {
-        const inCategory = products.filter(p => p.category === name);
-        return inCategory.length === 0 || inCategory.some(p => !p.archived);
-      });
-      if (activeCategory !== "ALL" && !visibleCats.includes(activeCategory)) activeCategory = "ALL";
-      const allCats = ["ALL", ...visibleCats];
+      const allCats = ["ALL", ...categories.map(c => c.name)];
       box.innerHTML = allCats.map(cat => {
         const isActive = activeCategory === cat;
         const label = cat === "ALL" ? "Alle Modelle" : cat;
@@ -3203,111 +3200,138 @@
       `;
     }
 
+    function buildCatalogRowHtml(p) {
+        const hasColors = getOrderedAvailableFilamentsForProduct(p).length > 0;
+        const sizes = getProductSizes(p);
+        const availableColors = getOrderedAvailableFilamentsForProduct(p);
+        const hasPriceRange = sizes.length > 1 || (availableColors.length > 1 &&
+          Math.max(...availableColors.map(f => getFilamentSurchargeForProduct(p, f))) >
+          Math.min(...availableColors.map(f => getFilamentSurchargeForProduct(p, f))));
+        const priceText = `${hasPriceRange ? "ab " : ""}${formatPrice(getProductStartingPrice(p))}`;
+        return `
+          <button type="button" onclick="openOrderModal('${String(p.id).replace(/'/g, "\\'")}')" ${hasColors ? "" : "disabled"}
+            class="w-full flex items-center justify-between gap-3 sm:gap-4 text-left p-2.5 pr-4 sm:pr-5 rounded-2xl bg-white border border-[#E2DFD7] hover:border-[#8C7765] hover:bg-[#FDFCF9] transition group ${hasColors ? "" : "opacity-60 cursor-not-allowed"}">
+            <img src="${getProductImages(p)[0]}" alt="" loading="lazy" class="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-xl object-cover bg-[#EFECE6]" />
+            <span class="min-w-0 flex-1">
+              <span class="block font-semibold text-sm sm:text-base leading-snug text-[#22211F] line-clamp-2">${escapeHtml(p.title || "Unbenanntes Modell")}</span>
+              <span class="block text-xs text-[#8C7765] mt-0.5">${escapeHtml(p.category || "Modell")}${hasColors ? "" : " · Derzeit nicht verfügbar"}</span>
+            </span>
+            <span class="shrink-0 flex items-center gap-2">
+              <span class="text-sm font-semibold text-[#22211F]">${priceText}</span>
+              <svg class="w-4 h-4 text-[#8C7765] group-hover:text-[#57151E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </span>
+          </button>
+        `;
+    }
+
+    function buildCatalogCardHtml(p) {
+      const availableColors = getOrderedAvailableFilamentsForProduct(p);
+      const hasColors = availableColors.length > 0;
+      const imgs = getProductImages(p);
+
+      const sizes = getProductSizes(p);
+      const hasPriceRange = sizes.length > 1 || (availableColors.length > 1 &&
+        Math.max(...availableColors.map(f => getFilamentSurchargeForProduct(p, f))) >
+        Math.min(...availableColors.map(f => getFilamentSurchargeForProduct(p, f))));
+      const displayPriceText = `${hasPriceRange ? "ab " : ""}${formatPrice(getProductStartingPrice(p))}`;
+
+      return `
+        <article class="bg-white rounded-3xl border border-[#E2DFD7] overflow-hidden flex flex-col shadow-sm hover:shadow-md transition duration-200">
+          ${buildImageCarouselHtml(p.id, imgs, p.title, p.category)}
+
+          <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-5">
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <h3 class="font-display font-bold text-base sm:text-lg text-[#22211F] leading-snug">${escapeHtml(p.title)}</h3>
+                <span class="font-display text-lg font-bold text-[#22211F] whitespace-nowrap">${displayPriceText}</span>
+              </div>
+              ${p.description ? `<p class="text-sm text-[#6E6A63] mt-2.5 leading-relaxed whitespace-pre-line break-words">${escapeHtml(p.description)}</p>` : ""}
+
+              <div class="mt-4 pt-3.5 border-t border-[#F0EEE9]">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-[#6E6A63] mb-2">
+                  Verfügbare Farben &amp; Materialien
+                </div>
+                ${buildProductCatalogColorsHtml(p)}
+              </div>
+            </div>
+
+            <div>
+              <button type="button" onclick="openOrderModal('${String(p.id).replace(/'/g, "\\'")}')" ${hasColors ? "" : "disabled"}
+                class="w-full py-3 px-4 rounded-full font-medium text-sm transition ${
+                  hasColors
+                    ? "bg-[#22211F] hover:bg-[#3A3835] text-white"
+                    : "bg-[#EFECE6] text-[#9A948C] cursor-not-allowed"
+                }">
+                ${hasColors ? "Möchte ich haben" : "Aktuell vergriffen"}
+              </button>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    let isSeasonArchiveOpen = false;
+
+    window.toggleSeasonArchive = function() {
+      isSeasonArchiveOpen = !isSeasonArchiveOpen;
+      renderCatalog();
+    };
+
+    // Archivierte Saisonmodelle: eingeklappter Ordner unter dem letzten Modell, weiterhin bestellbar.
+    function renderSeasonArchive(archivedProducts, { gridClass, buildItem, forceOpen }) {
+      const box = document.getElementById("seasonArchive");
+      box.classList.toggle("hidden", archivedProducts.length === 0);
+      if (archivedProducts.length === 0) {
+        box.innerHTML = "";
+        return;
+      }
+      const isOpen = isSeasonArchiveOpen || forceOpen;
+      const folderNames = getArchiveFolders().filter(name => archivedProducts.some(p => p.archiveFolder === name));
+      box.innerHTML = `
+        <button type="button" onclick="toggleSeasonArchive()" aria-expanded="${isOpen}"
+          class="w-full px-5 py-4 flex items-center gap-3 text-left rounded-3xl border border-[#E2DFD7] bg-white hover:bg-[#FDFCF9] transition">
+          <svg class="w-5 h-5 shrink-0 text-[#57151E]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7.5A1.5 1.5 0 014.5 6h4.4l2 2.5h8.6A1.5 1.5 0 0121 10v7.5a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 17.5z" /></svg>
+          <span class="min-w-0">
+            <span class="block font-display text-base font-bold text-[#22211F]">Saisonmodelle <span class="font-sans text-xs font-normal text-[#6E6A63]">(${archivedProducts.length})</span></span>
+            <span class="block text-xs text-[#6E6A63] mt-0.5">${folderNames.map(escapeHtml).join(", ")}</span>
+          </span>
+          <svg class="w-4 h-4 ml-auto shrink-0 text-[#57151E] transition-transform ${isOpen ? "rotate-180" : ""}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" /></svg>
+        </button>
+        ${isOpen ? folderNames.map(name => `
+          <h3 class="font-display text-lg font-bold text-[#22211F] mt-6 mb-3">${escapeHtml(name)}</h3>
+          <div class="${gridClass}">${archivedProducts.filter(p => p.archiveFolder === name).map(buildItem).join("")}</div>`).join("") : ""}`;
+    }
+
     function renderCatalog() {
       const grid = document.getElementById("productGrid");
       const emptyState = document.getElementById("emptyCatalogState");
       const viewControls = document.getElementById("catalogViewControls");
       const isAllModels = activeCategory === "ALL";
+      const isList = isAllModels && catalogDisplayMode === "list";
+      const searchQuery = isList ? catalogListSearchQuery : "";
       if (viewControls) viewControls.classList.toggle("hidden", !isAllModels);
 
-      let filtered = isAllModels
-        ? products.filter(p => !p.archived)
-        : products.filter(p => !p.archived && p.category === activeCategory);
-
-      if (isAllModels && catalogDisplayMode === "list") {
+      let matching = isAllModels ? [...products] : products.filter(p => p.category === activeCategory);
+      if (isList) {
         const collator = new Intl.Collator("de", { sensitivity: "base", numeric: true });
-        filtered.sort((a, b) => collator.compare(String(a.title || ""), String(b.title || "")));
-        if (catalogListSearchQuery) {
-          filtered = filtered.filter(p => String(p.title || "").toLocaleLowerCase("de-DE").includes(catalogListSearchQuery));
+        matching.sort((a, b) => collator.compare(String(a.title || ""), String(b.title || "")));
+        if (searchQuery) {
+          matching = matching.filter(p => String(p.title || "").toLocaleLowerCase("de-DE").includes(searchQuery));
         }
-        grid.className = "flex flex-col gap-2";
-      } else {
-        grid.className = "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6";
       }
+      const current = matching.filter(p => !p.archived);
+      const gridClass = isList ? "flex flex-col gap-2" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6";
+      const buildItem = isList ? buildCatalogRowHtml : buildCatalogCardHtml;
+      const noSearchMatches = Boolean(searchQuery) && products.length > 0 && matching.length === 0;
 
-      if (filtered.length === 0) {
-        const noSearchMatches = isAllModels && catalogDisplayMode === "list" && catalogListSearchQuery && products.length;
-        grid.innerHTML = noSearchMatches
-          ? `<div class="rounded-2xl border border-dashed border-[#D6D1C7] bg-white px-5 py-8 text-center text-sm text-[#6E6A63]">Keine passenden Modelle gefunden. Passe deinen Suchbegriff an oder lösche die Suche.</div>`
-          : "";
-        emptyState.classList.toggle("hidden", Boolean(noSearchMatches));
-        return;
-      }
-
-      emptyState.classList.add("hidden");
-
-      if (isAllModels && catalogDisplayMode === "list") {
-        grid.innerHTML = filtered.map(p => {
-          const hasColors = getOrderedAvailableFilamentsForProduct(p).length > 0;
-          const sizes = getProductSizes(p);
-          const availableColors = getOrderedAvailableFilamentsForProduct(p);
-          const hasPriceRange = sizes.length > 1 || (availableColors.length > 1 &&
-            Math.max(...availableColors.map(f => getFilamentSurchargeForProduct(p, f))) >
-            Math.min(...availableColors.map(f => getFilamentSurchargeForProduct(p, f))));
-          const priceText = `${hasPriceRange ? "ab " : ""}${formatPrice(getProductStartingPrice(p))}`;
-          return `
-            <button type="button" onclick="openOrderModal('${String(p.id).replace(/'/g, "\\'")}')" ${hasColors ? "" : "disabled"}
-              class="w-full flex items-center justify-between gap-3 sm:gap-4 text-left p-2.5 pr-4 sm:pr-5 rounded-2xl bg-white border border-[#E2DFD7] hover:border-[#8C7765] hover:bg-[#FDFCF9] transition group ${hasColors ? "" : "opacity-60 cursor-not-allowed"}">
-              <img src="${getProductImages(p)[0]}" alt="" loading="lazy" class="w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-xl object-cover bg-[#EFECE6]" />
-              <span class="min-w-0 flex-1">
-                <span class="block font-semibold text-sm sm:text-base leading-snug text-[#22211F] line-clamp-2">${escapeHtml(p.title || "Unbenanntes Modell")}</span>
-                <span class="block text-xs text-[#8C7765] mt-0.5">${escapeHtml(p.category || "Modell")}${hasColors ? "" : " · Derzeit nicht verfügbar"}</span>
-              </span>
-              <span class="shrink-0 flex items-center gap-2">
-                <span class="text-sm font-semibold text-[#22211F]">${priceText}</span>
-                <svg class="w-4 h-4 text-[#8C7765] group-hover:text-[#57151E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-              </span>
-            </button>
-          `;
-        }).join("");
-        return;
-      }
-
-      grid.innerHTML = filtered.map(p => {
-        const availableColors = getOrderedAvailableFilamentsForProduct(p);
-        const hasColors = availableColors.length > 0;
-        const imgs = getProductImages(p);
-
-        const sizes = getProductSizes(p);
-        const hasPriceRange = sizes.length > 1 || (availableColors.length > 1 &&
-          Math.max(...availableColors.map(f => getFilamentSurchargeForProduct(p, f))) >
-          Math.min(...availableColors.map(f => getFilamentSurchargeForProduct(p, f))));
-        const displayPriceText = `${hasPriceRange ? "ab " : ""}${formatPrice(getProductStartingPrice(p))}`;
-
-        return `
-          <article class="bg-white rounded-3xl border border-[#E2DFD7] overflow-hidden flex flex-col shadow-sm hover:shadow-md transition duration-200">
-            ${buildImageCarouselHtml(p.id, imgs, p.title, p.category)}
-
-            <div class="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-5">
-              <div>
-                <div class="flex items-start justify-between gap-3">
-                  <h3 class="font-display font-bold text-base sm:text-lg text-[#22211F] leading-snug">${escapeHtml(p.title)}</h3>
-                  <span class="font-display text-lg font-bold text-[#22211F] whitespace-nowrap">${displayPriceText}</span>
-                </div>
-                ${p.description ? `<p class="text-sm text-[#6E6A63] mt-2.5 leading-relaxed whitespace-pre-line break-words">${escapeHtml(p.description)}</p>` : ""}
-
-                <div class="mt-4 pt-3.5 border-t border-[#F0EEE9]">
-                  <div class="text-[11px] font-semibold uppercase tracking-wider text-[#6E6A63] mb-2">
-                    Verfügbare Farben &amp; Materialien
-                  </div>
-                  ${buildProductCatalogColorsHtml(p)}
-                </div>
-              </div>
-
-              <div>
-                <button type="button" onclick="openOrderModal('${String(p.id).replace(/'/g, "\\'")}')" ${hasColors ? "" : "disabled"}
-                  class="w-full py-3 px-4 rounded-full font-medium text-sm transition ${
-                    hasColors
-                      ? "bg-[#22211F] hover:bg-[#3A3835] text-white"
-                      : "bg-[#EFECE6] text-[#9A948C] cursor-not-allowed"
-                  }">
-                  ${hasColors ? "Möchte ich haben" : "Aktuell vergriffen"}
-                </button>
-              </div>
-            </div>
-          </article>
-        `;
-      }).join("");
+      grid.className = gridClass;
+      grid.classList.toggle("hidden", current.length === 0 && !noSearchMatches);
+      grid.innerHTML = noSearchMatches
+        ? `<div class="rounded-2xl border border-dashed border-[#D6D1C7] bg-white px-5 py-8 text-center text-sm text-[#6E6A63]">Keine passenden Modelle gefunden. Passe deinen Suchbegriff an oder lösche die Suche.</div>`
+        : current.map(buildItem).join("");
+      emptyState.classList.toggle("hidden", matching.length > 0 || noSearchMatches);
+      // Bei einer Suche den Ordner gleich öffnen, damit Treffer darin nicht übersehen werden.
+      renderSeasonArchive(matching.filter(p => p.archived), { gridClass, buildItem, forceOpen: Boolean(searchQuery) });
     }
 
     // =====================================================================
@@ -5583,16 +5607,18 @@
         if (isCloudConfigured) {
           const productRef = editId ? doc(db, "products", editId) : doc(collection(db, "products"));
           const batch = writeBatch(db);
+          // mergeFields ersetzt jedes Feld komplett. Mit merge blieben entfernte eigene Aufpreise erhalten.
           if (keepExistingImages) {
-            batch.set(productRef, payload, { merge: true });
+            batch.set(productRef, payload, { mergeFields: Object.keys(payload) });
           } else {
-            batch.set(productRef, {
+            const data = {
               ...payload,
               thumbs: await createThumbs(finalImages),
               imagesVersion: Date.now(),
               images: deleteField(),
               imageData: deleteField()
-            }, { merge: true });
+            };
+            batch.set(productRef, data, { mergeFields: Object.keys(data) });
             batch.set(doc(db, "product_images", productRef.id), { images: finalImages });
           }
           await batch.commit();
@@ -5793,7 +5819,7 @@
     };
 
     // --- Archiv für anlassbezogene Modelle (z. B. Weihnachten) ---
-    // archived: im Katalog ausgeblendet. archiveFolder bleibt nach dem Zurückholen gemerkt,
+    // archived: im Katalog nur noch im Ordner "Saisonmodelle". archiveFolder bleibt nach dem Zurückholen gemerkt,
     // damit der ganze Ordner im nächsten Jahr mit einem Tipp wieder archiviert werden kann.
     const DEFAULT_ARCHIVE_FOLDERS = ["Weihnachten", "Ostern", "Halloween"];
     let archivePickerProductId = "";
@@ -5878,7 +5904,7 @@
       box.innerHTML = folders.length === 0 ? "" : `
         <div>
           <h3 class="font-display text-lg font-bold text-[#22211F]">Archiv (${archivedCount})</h3>
-          <p class="text-[11px] text-[#6E6A63] mt-0.5">Diese Modelle sind für Kunden ausgeblendet. Nichts geht verloren.</p>
+          <p class="text-[11px] text-[#6E6A63] mt-0.5">Kunden sehen diese Modelle im Ordner „Saisonmodelle“ ganz unten im Katalog.</p>
         </div>
         ${folders.map(folder => {
           const members = sortProducts(products.filter(p => p.archiveFolder === folder));
