@@ -1,0 +1,6 @@
+{
+  "name": "spar-modus",
+  "version": "0.1.0",
+  "description": "Einfache Fragen beantwortet das kleine Modell, richtige Arbeit das große; mit Statuszeile und Schaltfeld.",
+  "types": "./types/index.d.ts"
+}

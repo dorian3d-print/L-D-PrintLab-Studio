@@ -1,0 +1,5 @@
+{
+  "name": "ld-printlab",
+  "owner": { "name": "dorian3d-print" },
+  "plugins": [{ "name": "spar-modus", "source": "./mods/spar-modus" }]
+}
