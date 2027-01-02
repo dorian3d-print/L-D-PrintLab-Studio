@@ -438,7 +438,12 @@
             </div>
           </div>
 
-          <!-- 4. Kommentar / Sonderwunsch -->
+          <div>
+            <label for="customNeededBy" class="block text-xs font-semibold text-[#22211F] mb-1.5">Benötigt bis spätestens *</label>
+            <input type="date" id="customNeededBy" required oninput="updateCustomEmailTemplate()" class="w-full min-w-0 min-h-[44px] appearance-none text-left rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm text-[#22211F] focus:bg-white focus:outline-none focus:border-[#57151E] px-4 py-2.5" />
+          </div>
+
+          <!-- 5. Kommentar / Sonderwunsch -->
           <div id="customNotesBlock">
             <label for="customNotes" class="block text-xs font-semibold text-[#22211F] mb-1.5">Kommentar / Sonderwunsch (optional)</label>
             <textarea id="customNotes" maxlength="1000" rows="3" oninput="updateCustomEmailTemplate()" placeholder="z. B. Besondere Größe, Farbwünsche bei Mehrfarbdruck, Einsatzbereich oder Wunsch nach Versand" class="w-full min-h-[5.5rem] px-4 py-3 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-base sm:text-sm leading-relaxed focus:bg-white focus:outline-none focus:border-[#57151E]"></textarea>
@@ -1427,6 +1432,11 @@
             <label class="block text-xs font-semibold text-[#22211F] mb-1">WhatsApp oder E-Mail *</label>
             <input type="text" id="orderCustomerContact" required maxlength="160" placeholder="Für Rückfragen" class="w-full px-3.5 py-2.5 rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm focus:bg-white focus:outline-none focus:border-[#57151E]" aria-label="E-Mail-Adresse oder WhatsApp-Nummer" />
           </div>
+        </div>
+
+        <div>
+          <label for="orderNeededBy" class="block text-xs font-semibold text-[#22211F] mb-1">Benötigt bis spätestens *</label>
+          <input type="date" id="orderNeededBy" required class="w-full min-w-0 min-h-[44px] appearance-none text-left rounded-2xl border border-[#E2DFD7] bg-[#F7F6F2]/50 text-sm text-[#22211F] focus:bg-white focus:outline-none focus:border-[#57151E] px-3.5 py-2.5" />
         </div>
 
         <div>
@@ -3680,6 +3690,7 @@
       modalColorMode = "split";
       modalColorsExpanded = false;
       modalColorSort = "color";
+      updateNeededByLimits();
       selectedModalSizeIndex = 0;
 
       document.getElementById("modalCategory").textContent = activeOrderProduct.category;
@@ -3817,6 +3828,8 @@
         showToast("Bitte Name und Kontaktmöglichkeit vollständig ausfüllen.");
         return;
       }
+      const neededBy = readNeededBy("orderNeededBy");
+      if (!neededBy) return;
       if (!Number.isFinite(total) || total < 0) {
         showToast("Der Preis konnte nicht korrekt berechnet werden. Bitte wähle Größe und Farbe erneut.");
         return;
@@ -3859,7 +3872,7 @@
         totalPrice: total,
         customerName,
         customerContact,
-        comment,
+        comment: withNeededBy(neededBy, comment),
         status: "Neu eingegangen",
         statusHistory: [{ status: "Neu eingegangen", timestamp: now }],
         createdAt: now
@@ -3887,6 +3900,7 @@
           `• Farbe & Material: ${colorDetail}`,
           `• Menge: ${qty}x`,
           `• Gesamtpreis: ${formatPrice(total)}`,
+          `• Benötigt bis: ${neededBy}`,
           `• Name: ${customerName} (${customerContact})`,
           comment ? `• Kommentar: ${comment}` : null
         ].filter(Boolean).join("\n");
@@ -3984,6 +3998,57 @@
       if (isFileMode) updateCustomEmailTemplate();
     };
 
+    // Wunschtermin: steht als erste Zeile im geschützten Kommentar der Anfrage,
+    // damit dafür keine Änderung an den Datenbank-Regeln nötig ist.
+    const NEEDED_BY_LABEL = "Benötigt bis spätestens: ";
+
+    function toIsoDate(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    }
+
+    // Erlaubt sind heute bis in zwei Jahren.
+    function updateNeededByLimits() {
+      const today = new Date();
+      const latest = new Date(today.getFullYear() + 2, today.getMonth(), today.getDate());
+      ["orderNeededBy", "customNeededBy"].forEach(id => {
+        const input = document.getElementById(id);
+        input.min = toIsoDate(today);
+        input.max = toIsoDate(latest);
+      });
+    }
+
+    function formatIsoDate(iso) {
+      const [year, month, day] = iso.split("-");
+      return `${day}.${month}.${year}`;
+    }
+
+    // Liefert das Datum als TT.MM.JJJJ oder "" mit Hinweis, falls es fehlt oder nicht passt.
+    function readNeededBy(inputId) {
+      updateNeededByLimits();
+      const input = document.getElementById(inputId);
+      if (input.value && input.checkValidity()) return formatIsoDate(input.value);
+      showToast(input.validity.rangeUnderflow
+        ? "Das Datum liegt in der Vergangenheit. Bitte wähle einen späteren Tag."
+        : "Bitte gib an, bis wann du es spätestens brauchst.");
+      input.focus();
+      return "";
+    }
+
+    function withNeededBy(neededBy, comment) {
+      return NEEDED_BY_LABEL + neededBy + (comment ? `\n${comment}` : "");
+    }
+
+    function splitNeededBy(comment) {
+      const text = String(comment || "");
+      const match = text.startsWith(NEEDED_BY_LABEL) && text.slice(NEEDED_BY_LABEL.length).match(/^(\d{2})\.(\d{2})\.(\d{4})(?:\n([\s\S]*))?$/);
+      if (!match) return { neededBy: "", comment: text };
+      const [, day, month, year, rest = ""] = match;
+      const weekday = new Date(Number(year), Number(month) - 1, Number(day)).toLocaleDateString("de-DE", { weekday: "short" });
+      return { neededBy: `${weekday}, ${day}.${month}.${year}`, comment: rest };
+    }
+
+    updateNeededByLimits();
+
     function buildCustomEmailTemplateData() {
       const selections = getCustomColorSelections();
       const qty = getCustomOrderQuantity();
@@ -3993,6 +4058,7 @@
       const customerName = (document.getElementById("customCustomerName")?.value || "").trim();
       const customerContact = (document.getElementById("customCustomerContact")?.value || "").trim();
       const comment = (document.getElementById("customNotes")?.value || "").trim();
+      const neededBy = document.getElementById("customNeededBy").value;
       const subject = `3D-Druck Anfrage – Eigene 3D-Datei (${STUDIO_CONFIG.shopName})`;
       const body = [
         `Hallo Dorian,`,
@@ -4003,6 +4069,7 @@
         `• Stückzahl: ${qty}x`,
         `• Name: ${customerName || "[Bitte eintragen]"}`,
         `• Kontakt (WhatsApp / E-Mail): ${customerContact || "[Bitte eintragen]"}`,
+        `• Benötigt bis spätestens: ${neededBy ? formatIsoDate(neededBy) : "[Bitte eintragen]"}`,
         `• Kommentar / Sonderwunsch: ${comment || "–"}`,
         ``,
         `Viele Grüße`
@@ -4238,6 +4305,8 @@
         showToast("Bitte verteile die gesamte Stückzahl auf die ausgewählten Farben.");
         return;
       }
+      const neededBy = readNeededBy("customNeededBy");
+      if (!neededBy) return;
       const comment = document.getElementById("customNotes").value.trim();
       const refId = createOrderReference();
       const now = Date.now();
@@ -4260,7 +4329,7 @@
         qty,
         customerName,
         customerContact,
-        comment,
+        comment: withNeededBy(neededBy, comment),
         status: "Neu eingegangen",
         statusHistory: [
           { status: "Neu eingegangen", timestamp: now }
@@ -4292,6 +4361,7 @@
           `• Modell-Link: ${modelUrl}`,
           `• Wunschfarbe / Material: ${filamentName}`,
           `• Stückzahl: ${qty}x`,
+          `• Benötigt bis: ${neededBy}`,
           `• Name: ${customerName} (${customerContact})`,
           comment ? `• Kommentar: ${comment}` : null
         ].filter(Boolean).join("\n");
@@ -4325,6 +4395,8 @@
         showToast("Bitte Name und Kontaktmöglichkeit vollständig ausfüllen.");
         return;
       }
+      const neededBy = readNeededBy("customNeededBy");
+      if (!neededBy) return;
 
       isSubmittingCustomLink = true;
       btn.disabled = true;
@@ -4340,7 +4412,7 @@
           qty: 1,
           customerName,
           customerContact,
-          comment: ideaText,
+          comment: withNeededBy(neededBy, ideaText),
           status: "Neu eingegangen",
           statusHistory: [
             { status: "Neu eingegangen", timestamp: now }
@@ -4360,7 +4432,7 @@
         form.reset();
         handleCustomQuantityChange(document.getElementById("customQty").value);
         const shortIdea = ideaText.length > 200 ? ideaText.slice(0, 200).trimEnd() + " …" : ideaText;
-        openConfirmationModal(refId, `• Deine Idee: ${shortIdea}\n• Name: ${customerName} (${customerContact})`, "idea");
+        openConfirmationModal(refId, `• Deine Idee: ${shortIdea}\n• Benötigt bis: ${neededBy}\n• Name: ${customerName} (${customerContact})`, "idea");
       } catch (err) {
         console.error("Fehler beim Übermitteln der Idee:", err);
         showToast("Fehler beim Senden: " + (err?.message || "Unbekannter Fehler"));
@@ -4406,6 +4478,9 @@
         return;
       }
 
+      const neededBy = readNeededBy("customNeededBy");
+      if (!neededBy) return;
+
       const colorData = getCustomRequestColorData();
       const { filamentName, filamentSelections, colorMode, filamentHex, filamentHex2, allocationComplete } = colorData;
       if (!allocationComplete) {
@@ -4442,7 +4517,7 @@
         qty,
         customerName,
         customerContact,
-        comment,
+        comment: withNeededBy(neededBy, comment),
         status: "Neu eingegangen",
         statusHistory: [
           { status: "Neu eingegangen", timestamp: now }
@@ -4473,6 +4548,7 @@
         const summaryText = [
           `• Wunschfarbe / Material: ${filamentName}`,
           `• Stückzahl: ${qty}x`,
+          `• Benötigt bis: ${neededBy}`,
           `• Name: ${customerName} (${customerContact})`,
           comment ? `• Kommentar: ${comment}` : null
         ].filter(Boolean).join("\n");
@@ -4970,6 +5046,8 @@
         ? `${orderQuantity}x`
         : "Nicht hinterlegt";
 
+      const { neededBy, comment } = splitNeededBy(o.comment);
+
       return `
         <div class="bg-white rounded-3xl p-5 sm:p-6 border border-[#E2DFD7] space-y-4">
           <div class="flex flex-wrap items-start justify-between gap-3">
@@ -4986,7 +5064,8 @@
                 ${isIdea ? "" : `Stückzahl: <strong class="text-[#22211F]">${escapeHtml(orderQuantityLabel)}</strong> • `}Kunde: <strong class="text-[#22211F]">${escapeHtml(o.customerName)}</strong> (${escapeHtml(o.customerContact)})${isIdea ? "" : ` • ${o.sizeName && o.sizeName !== "Standard" ? `Größe: <strong class="text-[#22211F]">${escapeHtml(o.sizeName)}</strong> • ` : ""}Farbe: <strong class="text-[#22211F]">${escapeHtml(o.filamentName)}</strong>`}
                 ${!isQuoteRequest ? ` • Summe: <strong class="text-[#22211F]">${formatPrice(o.totalPrice)}</strong>` : ""}
               </p>
-              ${o.comment ? `<p class="text-xs text-[#22211F] bg-[#F7F6F2] px-3 py-2 rounded-xl mt-2 border border-[#E2DFD7] whitespace-pre-line break-words">${isIdea ? "Idee" : "Kommentar"}: ${escapeHtml(o.comment)}</p>` : ""}
+              ${neededBy ? `<p class="inline-block text-xs font-semibold text-[#57151E] bg-[#57151E]/[0.06] px-3 py-1.5 rounded-full mt-2">Benötigt bis: ${neededBy}</p>` : ""}
+              ${comment ? `<p class="text-xs text-[#22211F] bg-[#F7F6F2] px-3 py-2 rounded-xl mt-2 border border-[#E2DFD7] whitespace-pre-line break-words">${isIdea ? "Idee" : "Kommentar"}: ${escapeHtml(comment)}</p>` : ""}
             </div>
 
             <button type="button" onclick="deleteOrder('${o.id}')" class="text-xs text-[#6E6A63] hover:text-red-600 underline">Löschen</button>
